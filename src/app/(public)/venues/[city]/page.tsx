@@ -44,7 +44,7 @@ export default async function VenuesPage({
             />
           ) : (
             <div className="grid gap-6 sm:grid-cols-2">
-              {result.items.map((v) => (
+              {result.items.map((v: any) => (
                 <VenueCard key={v.id} venue={v} />
               ))}
             </div>

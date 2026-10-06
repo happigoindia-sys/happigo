@@ -48,7 +48,7 @@ export default async function VenuePage({ params }: { params: Promise<{ slug: st
 
           <h2 className="mt-10 text-xl font-semibold">Spaces</h2>
           <div className="mt-4 grid gap-4">
-            {venue.spaces.map((space) => (
+            {venue.spaces.map((space: any) => (
               <div key={space.id} className="rounded-2xl border border-line bg-surface p-5">
                 <div className="flex items-start justify-between gap-4">
                   <div>
@@ -63,14 +63,14 @@ export default async function VenuePage({ params }: { params: Promise<{ slug: st
 
           <h2 className="mt-10 text-xl font-semibold">Packages</h2>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
-            {venue.packages.map((pkg) => (
+            {venue.packages.map((pkg: any) => (
               <div key={pkg.id} className="rounded-2xl border border-line p-5">
                 <p className="font-medium">{pkg.name}</p>
                 <p className="mt-1 text-sm text-muted">{pkg.description}</p>
                 <p className="mt-3 font-semibold">{formatInrFromPaise(pkg.pricePaise)}</p>
                 <p className="text-xs text-muted">{pkg.durationMin} minutes</p>
                 <ul className="mt-3 space-y-1 text-sm text-muted">
-                  {pkg.inclusions.map((i) => (
+                  {pkg.inclusions.map((i: any) => (
                     <li key={i.id}>· {i.label}</li>
                   ))}
                 </ul>
@@ -80,7 +80,7 @@ export default async function VenuePage({ params }: { params: Promise<{ slug: st
 
           <h2 className="mt-10 text-xl font-semibold">Add-ons</h2>
           <div className="mt-4 grid gap-3 md:grid-cols-3">
-            {venue.addons.map((a) => (
+            {venue.addons.map((a: any) => (
               <div key={a.id} className="rounded-2xl border border-line p-4">
                 <p className="font-medium">{a.name}</p>
                 <p className="text-sm text-muted">{a.description}</p>
@@ -101,7 +101,7 @@ export default async function VenuePage({ params }: { params: Promise<{ slug: st
 
           <h2 className="mt-10 text-xl font-semibold">Reviews</h2>
           <div className="mt-4 space-y-4">
-            {venue.reviews.map((r) => (
+            {venue.reviews.map((r: any) => (
               <div key={r.id} className="border-b border-line pb-4">
                 <p className="text-sm font-medium">
                   {r.customer.name} · {r.rating}/5

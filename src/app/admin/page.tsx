@@ -1,0 +1,169 @@
+import { getCurrentUser } from "@/lib/auth/session";
+import { prisma } from "@/lib/db";
+import { adminOverview } from "@/lib/analytics/service";
+import { formatInrFromPaise } from "@/lib/utils";
+import { Badge, StatusBadge } from "@/components/ui/primitives";
+import { AdminVenueActions } from "./admin-actions";
+import {
+  Building2,
+  Users,
+  CalendarCheck,
+  Percent,
+  Banknote,
+  ShieldAlert,
+} from "lucide-react";
+
+export const dynamic = "force-dynamic";
+
+export default async function AdminDashboardPage() {
+  const user = await getCurrentUser();
+  if (!user || user.role !== "PLATFORM_ADMIN") return null;
+
+  const [stats, pendingVenues, recentBookings, recentUsers] = await Promise.all([
+    adminOverview(),
+    prisma.venue.findMany({
+      where: { status: "PENDING_REVIEW" },
+      include: { owner: true, city: true },
+      orderBy: { createdAt: "desc" },
+    }),
+    prisma.booking.findMany({
+      take: 8,
+      include: { venue: true, customer: true },
+      orderBy: { createdAt: "desc" },
+    }),
+    prisma.user.findMany({
+      take: 6,
+      orderBy: { createdAt: "desc" },
+    }),
+  ]);
+
+  return (
+    <div className="space-y-8">
+      <div>
+        <h1 className="text-2xl font-bold text-ink sm:text-3xl">Operations & Platform Admin</h1>
+        <p className="text-xs sm:text-sm text-muted">
+          Oversee Vijayawada celebration venues, verify new applications, and audit revenue.
+        </p>
+      </div>
+
+      {/* KPI Cards */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-2xl border border-line bg-surface p-5 shadow-sm">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted">Verified Venues</span>
+            <Building2 className="h-4 w-4 text-emerald-600" />
+          </div>
+          <p className="mt-2 text-2xl font-bold text-ink">{stats.verifiedVenues}</p>
+          <p className="mt-1 text-[11px] text-muted">{stats.pendingVenues} awaiting review</p>
+        </div>
+
+        <div className="rounded-2xl border border-line bg-surface p-5 shadow-sm">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted">Registered Customers</span>
+            <Users className="h-4 w-4 text-accent" />
+          </div>
+          <p className="mt-2 text-2xl font-bold text-ink">{stats.customers}</p>
+          <p className="mt-1 text-[11px] text-muted">Across Vijayawada</p>
+        </div>
+
+        <div className="rounded-2xl border border-line bg-surface p-5 shadow-sm">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted">Total GMV</span>
+            <Banknote className="h-4 w-4 text-purple-600" />
+          </div>
+          <p className="mt-2 text-2xl font-bold text-ink">{formatInrFromPaise(stats.gmvPaise)}</p>
+          <p className="mt-1 text-[11px] text-muted">Gross platform value</p>
+        </div>
+
+        <div className="rounded-2xl border border-line bg-surface p-5 shadow-sm">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted">Net Platform Commission</span>
+            <Percent className="h-4 w-4 text-accent" />
+          </div>
+          <p className="mt-2 text-2xl font-bold text-ink">{formatInrFromPaise(stats.commissionPaise)}</p>
+          <p className="mt-1 text-[11px] text-muted">Platform take</p>
+        </div>
+      </div>
+
+      {/* Pending Venue Verification Queue */}
+      <div className="rounded-3xl border border-line bg-surface p-6 shadow-sm">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <h2 className="text-lg font-bold text-ink">Venue Verification Queue</h2>
+            <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+              {pendingVenues.length}
+            </span>
+          </div>
+        </div>
+
+        {pendingVenues.length === 0 ? (
+          <p className="mt-4 text-sm text-muted">No pending venues awaiting review. All caught up!</p>
+        ) : (
+          <div className="mt-4 divide-y divide-line">
+            {pendingVenues.map((v) => (
+              <div key={v.id} className="py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-semibold text-ink text-base">{v.name}</h3>
+                    <Badge tone="warn">{v.venueType.replaceAll("_", " ")}</Badge>
+                  </div>
+                  <p className="text-xs text-muted mt-1">
+                    Locality: <span className="text-ink font-medium">{v.locality}</span> · Owner: {v.owner.name} ({v.owner.email}) · Phone: {v.contactPhone}
+                  </p>
+                  <p className="text-xs text-stone-600 mt-1 max-w-2xl line-clamp-2">{v.description}</p>
+                </div>
+
+                <AdminVenueActions venueId={v.id} venueName={v.name} />
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Recent Bookings & Users */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* Bookings */}
+        <div className="rounded-3xl border border-line bg-surface p-6 shadow-sm">
+          <h2 className="text-lg font-bold text-ink">Recent Bookings</h2>
+          <div className="mt-4 space-y-3">
+            {recentBookings.map((b) => (
+              <div key={b.id} className="flex items-center justify-between rounded-xl bg-stone-50 p-3 text-xs">
+                <div>
+                  <p className="font-semibold text-ink">{b.venue.name}</p>
+                  <p className="text-muted text-[11px]">
+                    Guest: {b.customerName} · {b.occasion || "Event"}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="font-semibold text-ink">{formatInrFromPaise(b.totalAmountPaise)}</p>
+                  <StatusBadge status={b.status} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Users */}
+        <div className="rounded-3xl border border-line bg-surface p-6 shadow-sm">
+          <h2 className="text-lg font-bold text-ink">New Registered Users</h2>
+          <div className="mt-4 space-y-3">
+            {recentUsers.map((u) => (
+              <div key={u.id} className="flex items-center justify-between rounded-xl bg-stone-50 p-3 text-xs">
+                <div>
+                  <p className="font-semibold text-ink">{u.name}</p>
+                  <p className="text-muted text-[11px]">{u.email}</p>
+                </div>
+                <div className="text-right">
+                  <Badge>{u.role}</Badge>
+                  <p className="text-[10px] text-muted mt-0.5">
+                    {new Date(u.createdAt).toLocaleDateString()}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

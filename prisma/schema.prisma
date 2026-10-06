@@ -1,0 +1,838 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  CUSTOMER
+  VENUE_OWNER
+  VENUE_STAFF
+  PLATFORM_ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum VenueStatus {
+  DRAFT
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  CHANGES_REQUESTED
+  SUSPENDED
+}
+
+enum VenueType {
+  PRIVATE_THEATRE
+  PARTY_HALL
+  CELEBRATION_SPACE
+  BIRTHDAY_VENUE
+  OTHER
+}
+
+enum SpaceStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum BookingStatus {
+  HELD
+  PAYMENT_PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  REJECTED
+  EXPIRED
+  PAYMENT_FAILED
+}
+
+enum BookingSource {
+  ONLINE
+  PHONE
+  WALK_IN
+  WHATSAPP
+  EXTERNAL
+  OTHER
+}
+
+enum PaymentStatus {
+  PENDING
+  AUTHORIZED
+  CAPTURED
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+  COLLECTED_OFFLINE
+  UNPAID
+}
+
+enum PaymentKind {
+  ADVANCE
+  BALANCE
+  FULL
+  REFUND
+  ADJUSTMENT
+}
+
+enum OccupancyKind {
+  HOLD
+  BOOKING
+  BLOCK
+}
+
+enum OccupancyStatus {
+  ACTIVE
+  RELEASED
+}
+
+enum ReviewStatus {
+  PENDING
+  PUBLISHED
+  HIDDEN
+  REJECTED
+}
+
+enum SupportTicketStatus {
+  OPEN
+  IN_PROGRESS
+  WAITING
+  RESOLVED
+  CLOSED
+}
+
+enum DisputeStatus {
+  OPEN
+  UNDER_REVIEW
+  RESOLVED
+  REJECTED
+}
+
+enum RefundStatus {
+  REQUESTED
+  APPROVED
+  PROCESSING
+  COMPLETED
+  REJECTED
+}
+
+enum NotificationChannel {
+  EMAIL
+  IN_APP
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+  READ
+}
+
+enum StaffPermission {
+  CALENDAR
+  BOOKINGS
+  CUSTOMERS
+  OFFLINE_BOOKING
+  ANALYTICS
+  SPACES
+  PACKAGES
+  ADDONS
+  PAYMENTS
+  PROFILE
+}
+
+enum MediaOwnerType {
+  VENUE
+  SPACE
+  PACKAGE
+  ADDON
+  REVIEW
+}
+
+enum MonetizationModel {
+  FREE_LISTING
+  SAAS_SUBSCRIPTION
+  BOOKING_COMMISSION
+  FEATURED_PLACEMENT
+}
+
+model User {
+  id            String     @id @default(cuid())
+  email         String     @unique
+  phone         String?
+  passwordHash  String?
+  name          String
+  role          UserRole
+  status        UserStatus @default(ACTIVE)
+  emailVerified DateTime?
+  imageUrl      String?
+  lastLoginAt   DateTime?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  sessions           Session[]
+  otps               EmailOtp[]
+  ownedVenues        Venue[]              @relation("VenueOwner")
+  staffMemberships   VenueStaff[]
+  customerBookings   Booking[]            @relation("CustomerBookings")
+  createdBookings    Booking[]            @relation("CreatedBookings")
+  reviews            Review[]
+  notifications      Notification[]
+  supportTickets     SupportTicket[]      @relation("CustomerTickets")
+  assignedTickets    SupportTicket[]      @relation("AssignedTickets")
+  auditLogs          AuditLog[]
+  recentlyViewed     RecentlyViewedVenue[]
+  idempotencyKeys    IdempotencyKey[]
+
+  @@index([role, status])
+  @@index([phone])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  userAgent String?
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model EmailOtp {
+  id        String   @id @default(cuid())
+  userId    String?
+  email     String
+  codeHash  String
+  purpose   String
+  attempts  Int      @default(0)
+  expiresAt DateTime
+  consumedAt DateTime?
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([email, purpose])
+  @@index([expiresAt])
+}
+
+model City {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  name      String
+  state     String
+  country   String   @default("IN")
+  latitude  Float
+  longitude Float
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  venues    Venue[]
+}
+
+model Occasion {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  name      String
+  createdAt DateTime @default(now())
+  venues    VenueOccasion[]
+}
+
+model Venue {
+  id                   String      @id @default(cuid())
+  slug                 String      @unique
+  ownerId              String
+  cityId               String
+  name                 String
+  tagline              String?
+  description          String
+  venueType            VenueType
+  status               VenueStatus @default(DRAFT)
+  isDemo               Boolean     @default(false)
+  isFeatured           Boolean     @default(false)
+  isVerified           Boolean     @default(false)
+  locality             String
+  addressLine          String
+  pincode              String?
+  latitude             Float
+  longitude            Float
+  minCapacity          Int
+  maxCapacity          Int
+  recommendedCapacity  Int?
+  startingPricePaise   Int         @default(0)
+  avgRating            Decimal     @default(0) @db.Decimal(3, 2)
+  reviewCount          Int         @default(0)
+  cancellationPolicy   String
+  houseRules           String
+  videoUrl             String?
+  contactPhone         String?
+  contactEmail         String?
+  gstNumber            String?
+  panNumber            String?
+  bankAccountLast4     String?
+  bankIfscMasked       String?
+  payoutNotes          String?
+  rejectionReason      String?
+  submittedAt          DateTime?
+  approvedAt           DateTime?
+  createdAt            DateTime    @default(now())
+  updatedAt            DateTime    @updatedAt
+
+  owner              User                  @relation("VenueOwner", fields: [ownerId], references: [id])
+  city               City                  @relation(fields: [cityId], references: [id])
+  spaces             Space[]
+  packages           Package[]
+  addons             Addon[]
+  media              VenueMedia[]
+  staff              VenueStaff[]
+  bookings           Booking[]
+  reviews            Review[]
+  occasions          VenueOccasion[]
+  amenities          VenueAmenity[]
+  recentlyViewed     RecentlyViewedVenue[]
+  supportTickets     SupportTicket[]
+  disputes           Dispute[]
+  settlements        Settlement[]
+
+  @@index([cityId, status])
+  @@index([status, isFeatured])
+  @@index([ownerId])
+  @@index([venueType, status])
+}
+
+model VenueOccasion {
+  venueId    String
+  occasionId String
+  venue      Venue    @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  occasion   Occasion @relation(fields: [occasionId], references: [id], onDelete: Cascade)
+
+  @@id([venueId, occasionId])
+}
+
+model VenueAmenity {
+  id      String @id @default(cuid())
+  venueId String
+  name    String
+  venue   Venue  @relation(fields: [venueId], references: [id], onDelete: Cascade)
+
+  @@unique([venueId, name])
+}
+
+model VenueMedia {
+  id          String         @id @default(cuid())
+  venueId     String?
+  spaceId     String?
+  packageId   String?
+  addonId     String?
+  reviewId    String?
+  ownerType   MediaOwnerType
+  url         String
+  storagePath String?
+  alt         String?
+  isPrimary   Boolean        @default(false)
+  sortOrder   Int            @default(0)
+  createdAt   DateTime       @default(now())
+
+  venue   Venue?   @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  space   Space?   @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  package Package? @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  addon   Addon?   @relation(fields: [addonId], references: [id], onDelete: Cascade)
+  review  Review?  @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+
+  @@index([venueId, sortOrder])
+  @@index([spaceId, sortOrder])
+}
+
+model Space {
+  id                  String      @id @default(cuid())
+  venueId             String
+  name                String
+  slug                String
+  description         String
+  capacity            Int
+  recommendedCapacity Int?
+  minDurationMin      Int         @default(60)
+  slotIntervalMin     Int         @default(30)
+  bufferMin           Int         @default(15)
+  status              SpaceStatus @default(ACTIVE)
+  displayOrder        Int         @default(0)
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+
+  venue            Venue             @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  packages         Package[]
+  media            VenueMedia[]
+  operatingHours   OperatingHours[]
+  availabilityRules AvailabilityRule[]
+  occupancies      SpaceOccupancy[]
+  bookings         Booking[]
+  blockedSlots     BlockedSlot[]
+  bookingHolds     BookingHold[]
+
+  @@unique([venueId, slug])
+  @@index([venueId, status])
+}
+
+model OperatingHours {
+  id           String  @id @default(cuid())
+  spaceId      String
+  weekday      Int
+  openMinute   Int
+  closeMinute  Int
+  isClosed     Boolean @default(false)
+  space        Space   @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+
+  @@unique([spaceId, weekday])
+}
+
+model AvailabilityRule {
+  id        String   @id @default(cuid())
+  spaceId   String
+  date      DateTime @db.Date
+  isClosed  Boolean  @default(false)
+  openMinute Int?
+  closeMinute Int?
+  note      String?
+  space     Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+
+  @@unique([spaceId, date])
+}
+
+model Package {
+  id            String   @id @default(cuid())
+  venueId       String
+  spaceId       String?
+  name          String
+  description   String
+  pricePaise    Int
+  durationMin   Int
+  isActive      Boolean  @default(true)
+  displayOrder  Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  venue       Venue               @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  space       Space?              @relation(fields: [spaceId], references: [id], onDelete: SetNull)
+  inclusions  PackageInclusion[]
+  media       VenueMedia[]
+  bookings    Booking[]
+
+  @@index([venueId, isActive])
+  @@index([spaceId])
+}
+
+model PackageInclusion {
+  id        String  @id @default(cuid())
+  packageId String
+  label     String
+  package   Package @relation(fields: [packageId], references: [id], onDelete: Cascade)
+}
+
+model Addon {
+  id          String   @id @default(cuid())
+  venueId     String
+  name        String
+  description String
+  pricePaise  Int
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  venue        Venue          @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  media        VenueMedia[]
+  bookingAddons BookingAddon[]
+
+  @@index([venueId, isActive])
+}
+
+model VenueStaff {
+  id        String   @id @default(cuid())
+  venueId   String
+  userId    String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  venue       Venue                 @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  user        User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  permissions StaffPermissionGrant[]
+
+  @@unique([venueId, userId])
+}
+
+model StaffPermissionGrant {
+  id           String          @id @default(cuid())
+  venueStaffId String
+  permission   StaffPermission
+  staff        VenueStaff      @relation(fields: [venueStaffId], references: [id], onDelete: Cascade)
+
+  @@unique([venueStaffId, permission])
+}
+
+model SpaceOccupancy {
+  id            String           @id @default(cuid())
+  spaceId       String
+  startsAt      DateTime
+  endsAt        DateTime
+  kind          OccupancyKind
+  status        OccupancyStatus  @default(ACTIVE)
+  bookingId     String?          @unique
+  blockedSlotId String?          @unique
+  holdId        String?          @unique
+  expiresAt     DateTime?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  space       Space        @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  booking     Booking?     @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  blockedSlot BlockedSlot? @relation(fields: [blockedSlotId], references: [id], onDelete: SetNull)
+  hold        BookingHold? @relation(fields: [holdId], references: [id], onDelete: SetNull)
+
+  @@index([spaceId, status, startsAt, endsAt])
+  @@index([expiresAt, status])
+}
+
+model BookingHold {
+  id         String    @id @default(cuid())
+  token      String    @unique
+  spaceId    String
+  customerId String?
+  startsAt   DateTime
+  endsAt     DateTime
+  expiresAt  DateTime
+  releasedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  space      Space           @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  occupancy  SpaceOccupancy?
+  booking    Booking?
+
+  @@index([expiresAt])
+  @@index([spaceId])
+}
+
+model BlockedSlot {
+  id        String   @id @default(cuid())
+  spaceId   String
+  startsAt  DateTime
+  endsAt    DateTime
+  reason    String?
+  createdBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  space     Space           @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  occupancy SpaceOccupancy?
+
+  @@index([spaceId, startsAt, endsAt])
+}
+
+model Booking {
+  id                    String         @id @default(cuid())
+  publicId              String         @unique
+  customerId            String?
+  venueId               String
+  spaceId               String
+  packageId             String?
+  holdId                String?        @unique
+  status                BookingStatus
+  source                BookingSource  @default(ONLINE)
+  guestCount            Int
+  occasion              String?
+  customerName          String
+  customerEmail         String
+  customerPhone         String
+  notes                 String?
+  startsAt              DateTime
+  endsAt                DateTime
+  bufferEndsAt          DateTime
+  packageSnapshot       Json
+  addonsSnapshot        Json
+  pricingSnapshot       Json
+  packageAmountPaise    Int
+  addonsAmountPaise     Int
+  feesAmountPaise       Int            @default(0)
+  totalAmountPaise      Int
+  advanceAmountPaise    Int
+  paidAmountPaise       Int            @default(0)
+  remainingAmountPaise  Int
+  paymentStatus         PaymentStatus  @default(PENDING)
+  commissionBps         Int
+  commissionAmountPaise Int
+  cancelledAt           DateTime?
+  cancellationReason    String?
+  completedAt           DateTime?
+  createdById           String?
+  idempotencyKey        String?        @unique
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+
+  customer   User?            @relation("CustomerBookings", fields: [customerId], references: [id])
+  createdBy  User?            @relation("CreatedBookings", fields: [createdById], references: [id])
+  venue      Venue            @relation(fields: [venueId], references: [id])
+  space      Space            @relation(fields: [spaceId], references: [id])
+  package    Package?         @relation(fields: [packageId], references: [id])
+  hold       BookingHold?     @relation(fields: [holdId], references: [id])
+  items      BookingItem[]
+  addons     BookingAddon[]
+  payments   Payment[]
+  occupancy  SpaceOccupancy?
+  review     Review?
+  refunds    Refund[]
+  disputes   Dispute[]
+
+  @@index([venueId, status, startsAt])
+  @@index([customerId, status])
+  @@index([spaceId, startsAt, endsAt])
+  @@index([status, createdAt])
+}
+
+model BookingItem {
+  id               String  @id @default(cuid())
+  bookingId        String
+  label            String
+  amountPaise      Int
+  snapshot         Json
+  booking          Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+}
+
+model BookingAddon {
+  id          String  @id @default(cuid())
+  bookingId   String
+  addonId     String?
+  name        String
+  pricePaise  Int
+  snapshot    Json
+  booking     Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  addon       Addon?  @relation(fields: [addonId], references: [id], onDelete: SetNull)
+}
+
+model Payment {
+  id                 String        @id @default(cuid())
+  bookingId          String
+  provider           String        @default("RAZORPAY")
+  providerOrderId    String?       @unique
+  providerPaymentId  String?       @unique
+  kind               PaymentKind
+  status             PaymentStatus
+  amountPaise        Int
+  currency           String        @default("INR")
+  receipt            String?
+  notes              Json?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  booking      Booking              @relation(fields: [bookingId], references: [id])
+  transactions PaymentTransaction[]
+  refunds      Refund[]
+
+  @@index([bookingId, status])
+}
+
+model PaymentTransaction {
+  id                    String   @id @default(cuid())
+  paymentId             String
+  providerEventId       String?  @unique
+  type                  String
+  status                String
+  amountPaise           Int
+  rawPayload            Json
+  createdAt             DateTime @default(now())
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([paymentId])
+}
+
+model Refund {
+  id               String       @id @default(cuid())
+  bookingId        String
+  paymentId        String?
+  amountPaise      Int
+  status           RefundStatus @default(REQUESTED)
+  reason           String
+  providerRefundId String?
+  processedById    String?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  booking Booking  @relation(fields: [bookingId], references: [id])
+  payment Payment? @relation(fields: [paymentId], references: [id])
+
+  @@index([bookingId])
+}
+
+model Settlement {
+  id            String   @id @default(cuid())
+  venueId       String
+  periodStart   DateTime
+  periodEnd     DateTime
+  gmvPaise      Int
+  commissionPaise Int
+  netPaise      Int
+  status        String   @default("PENDING")
+  notes         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  venue Venue @relation(fields: [venueId], references: [id])
+
+  @@index([venueId, periodStart])
+}
+
+model CommissionConfig {
+  id          String            @id @default(cuid())
+  venueId     String?           @unique
+  model       MonetizationModel @default(BOOKING_COMMISSION)
+  bps         Int               @default(1000)
+  isActive    Boolean           @default(true)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+}
+
+model Review {
+  id         String       @id @default(cuid())
+  bookingId  String       @unique
+  venueId    String
+  customerId String
+  rating     Int
+  body       String
+  status     ReviewStatus @default(PENDING)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  booking  Booking       @relation(fields: [bookingId], references: [id])
+  venue    Venue         @relation(fields: [venueId], references: [id])
+  customer User          @relation(fields: [customerId], references: [id])
+  media    VenueMedia[]
+
+  @@index([venueId, status])
+}
+
+model Notification {
+  id        String              @id @default(cuid())
+  userId    String?
+  channel   NotificationChannel
+  type      String
+  title     String
+  body      String
+  payload   Json?
+  status    NotificationStatus  @default(PENDING)
+  sentAt    DateTime?
+  readAt    DateTime?
+  createdAt DateTime            @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status, createdAt])
+}
+
+model SupportTicket {
+  id          String              @id @default(cuid())
+  customerId  String?
+  venueId     String?
+  assignedToId String?
+  subject     String
+  body        String
+  status      SupportTicketStatus @default(OPEN)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  customer   User?  @relation("CustomerTickets", fields: [customerId], references: [id])
+  assignedTo User?  @relation("AssignedTickets", fields: [assignedToId], references: [id])
+  venue      Venue? @relation(fields: [venueId], references: [id])
+  messages   SupportMessage[]
+
+  @@index([status, createdAt])
+}
+
+model SupportMessage {
+  id        String   @id @default(cuid())
+  ticketId  String
+  authorId  String?
+  body      String
+  createdAt DateTime @default(now())
+  ticket    SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+}
+
+model Dispute {
+  id        String        @id @default(cuid())
+  bookingId String
+  venueId   String
+  reason    String
+  details   String
+  status    DisputeStatus @default(OPEN)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  booking Booking @relation(fields: [bookingId], references: [id])
+  venue   Venue   @relation(fields: [venueId], references: [id])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String
+  metadata   Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id])
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
+
+model RecentlyViewedVenue {
+  id        String   @id @default(cuid())
+  userId    String
+  venueId   String
+  viewedAt  DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  venue Venue @relation(fields: [venueId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, venueId])
+}
+
+model IdempotencyKey {
+  id         String   @id @default(cuid())
+  userId     String?
+  key        String
+  route      String
+  response   Json
+  createdAt  DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id])
+
+  @@unique([key, route])
+}
+
+model WebhookEvent {
+  id          String   @id @default(cuid())
+  provider    String
+  eventId     String
+  eventType   String
+  payload     Json
+  processedAt DateTime @default(now())
+
+  @@unique([provider, eventId])
+}
+
+model PlatformSetting {
+  id    String @id @default("default")
+  json  Json
+  updatedAt DateTime @updatedAt
+}

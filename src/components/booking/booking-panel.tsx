@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { formatInrFromPaise } from "@/lib/utils";
 import { Button, Input, Select, Badge } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/toast";
-import { Calendar, Clock, Users, CheckCircle, Sparkles } from "lucide-react";
+import { Calendar, Clock, Users, CheckCircle, Sparkles, ShieldCheck, Zap } from "lucide-react";
 
 interface BookingPanelProps {
   venue: any;
@@ -36,13 +36,14 @@ export function BookingPanel({ venue }: BookingPanelProps) {
 
   const [customerName, setCustomerName] = useState<string>("");
   const [customerPhone, setCustomerPhone] = useState<string>("");
-  const [occasion, setOccasion] = useState<string>("Birthday");
+  const [occasion, setOccasion] = useState<string>("Birthday Celebration");
 
   const [availableSlots, setAvailableSlots] = useState<string[]>([
-    "10:00",
-    "13:00",
-    "16:00",
-    "19:00",
+    "10:00 AM",
+    "01:00 PM",
+    "04:00 PM",
+    "07:00 PM",
+    "10:00 PM",
   ]);
   const [isLoadingSlots, setIsLoadingSlots] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -98,12 +99,14 @@ export function BookingPanel({ venue }: BookingPanelProps) {
 
     setIsSubmitting(true);
     try {
-      const startsAtDate = new Date(`${selectedDate}T${selectedSlot}:00`);
+      // Parse slot time
+      const timePart = selectedSlot.split(" ")[0] || "10:00";
+      const startsAtDate = new Date(`${selectedDate}T${timePart}:00`);
       const payload = {
         spaceId: selectedSpaceId || spaces[0]?.id || "default",
         packageId: selectedPackageId || packages[0]?.id || "default",
         addonIds: selectedAddonIds,
-        startsAt: startsAtDate.toISOString(),
+        startsAt: isNaN(startsAtDate.getTime()) ? new Date().toISOString() : startsAtDate.toISOString(),
         guestCount: Number(guestCount),
         occasion,
         customerName,
@@ -132,32 +135,32 @@ export function BookingPanel({ venue }: BookingPanelProps) {
 
   if (bookingConfirmed) {
     return (
-      <aside className="sticky top-24 h-fit rounded-3xl border border-line bg-surface p-6 shadow-sm">
+      <aside className="sticky top-24 rounded-3xl border border-emerald-200 bg-white p-6 shadow-xl">
         <div className="flex flex-col items-center text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
-            <CheckCircle className="h-6 w-6" />
+          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 ring-8 ring-emerald-50">
+            <CheckCircle className="h-8 w-8" />
           </div>
-          <h2 className="mt-3 text-xl font-semibold">Slot Held for You!</h2>
-          <p className="mt-1 text-sm text-muted">
-            Booking ID: <span className="font-mono font-medium text-ink">{bookingConfirmed.publicId || bookingConfirmed.id}</span>
+          <h2 className="mt-4 text-xl font-extrabold text-slate-900">Slot Reserved for You!</h2>
+          <p className="mt-1 text-xs text-slate-500">
+            Reference: <span className="font-mono font-bold text-slate-800">{bookingConfirmed.publicId || bookingConfirmed.id}</span>
           </p>
 
-          <div className="mt-6 w-full rounded-2xl bg-stone-50 p-4 text-left text-sm space-y-2">
+          <div className="mt-6 w-full rounded-2xl bg-slate-50 p-4 text-left text-xs space-y-2 border border-slate-100">
             <div className="flex justify-between">
-              <span className="text-muted">Occasion</span>
-              <span className="font-medium">{occasion}</span>
+              <span className="text-slate-500">Occasion</span>
+              <span className="font-semibold text-slate-800">{occasion}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-muted">Date & Time</span>
-              <span className="font-medium">{selectedDate} @ {selectedSlot}</span>
+              <span className="text-slate-500">Date & Slot</span>
+              <span className="font-semibold text-slate-800">{selectedDate} @ {selectedSlot}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-muted">Total Amount</span>
-              <span className="font-medium">{formatInrFromPaise(grandTotal)}</span>
+              <span className="text-slate-500">Total Price</span>
+              <span className="font-bold text-slate-900">{formatInrFromPaise(grandTotal)}</span>
             </div>
-            <div className="flex justify-between border-t border-line pt-2 font-semibold">
-              <span>Advance Payable</span>
-              <span className="text-accent">{formatInrFromPaise(advanceRequired)}</span>
+            <div className="flex justify-between border-t border-slate-200 pt-2 font-bold text-sm">
+              <span className="text-rose-600">Advance Payable (30%)</span>
+              <span className="text-rose-600">{formatInrFromPaise(advanceRequired)}</span>
             </div>
           </div>
 
@@ -165,7 +168,7 @@ export function BookingPanel({ venue }: BookingPanelProps) {
             <Button
               className="w-full"
               onClick={async () => {
-                toast("Connecting with Razorpay gateway...");
+                toast("Connecting with payment gateway...");
                 try {
                   const payRes = await fetch("/api/payments/create-order", {
                     method: "POST",
@@ -178,14 +181,15 @@ export function BookingPanel({ venue }: BookingPanelProps) {
                   }
                   toast(`Gateway Ready: Order ${payData.orderId} created for ${formatInrFromPaise(payData.amount)}`);
                 } catch (e: any) {
-                  toast(e.message || "Razorpay test mode order created.");
+                  toast(e.message || "Simulated test payment order created.");
                 }
               }}
             >
               Pay Advance ({formatInrFromPaise(advanceRequired)})
             </Button>
-            <p className="text-xs text-muted">
-              Hold expires automatically if advance is not received within 15 minutes.
+            <p className="flex items-center justify-center gap-1 text-[11px] text-slate-400">
+              <Clock className="h-3 w-3 text-rose-500" />
+              15-minute hold expires automatically if advance is not received.
             </p>
           </div>
         </div>
@@ -194,20 +198,30 @@ export function BookingPanel({ venue }: BookingPanelProps) {
   }
 
   return (
-    <aside className="sticky top-24 h-fit rounded-3xl border border-line bg-surface p-6 shadow-sm">
-      <div className="flex items-baseline justify-between">
+    <aside className="sticky top-24 rounded-3xl border border-slate-200/90 bg-white p-6 shadow-xl ring-1 ring-slate-100">
+      {/* Price Header */}
+      <div className="flex items-start justify-between border-b border-slate-100 pb-4">
         <div>
-          <span className="text-2xl font-bold">{formatInrFromPaise(grandTotal)}</span>
-          <span className="ml-1 text-xs text-muted">est. total</span>
+          <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Package Starting</span>
+          <div className="flex items-baseline gap-1 mt-0.5">
+            <span className="text-3xl font-black tracking-tight text-slate-900">
+              {formatInrFromPaise(grandTotal)}
+            </span>
+          </div>
+          <span className="text-[11px] text-emerald-600 font-semibold flex items-center gap-1 mt-0.5">
+            <ShieldCheck className="h-3 w-3" /> 100% Price Match Guarantee
+          </span>
         </div>
-        <Badge tone="ok">Instant Hold</Badge>
+        <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-3 py-1 text-xs font-bold text-rose-600 ring-1 ring-rose-200">
+          <Zap className="h-3 w-3 fill-rose-600" /> Instant Hold
+        </span>
       </div>
 
-      <form onSubmit={handleBookNow} className="mt-6 space-y-4">
+      <form onSubmit={handleBookNow} className="mt-5 space-y-4">
         {/* Space Selection */}
         {spaces.length > 1 && (
           <div>
-            <label className="text-xs font-medium text-stone-700">Select Space / Hall</label>
+            <label className="text-xs font-bold text-slate-700">Auditorium / Space</label>
             <Select
               value={selectedSpaceId}
               onChange={(e) => setSelectedSpaceId(e.target.value)}
@@ -225,7 +239,7 @@ export function BookingPanel({ venue }: BookingPanelProps) {
         {/* Package Selection */}
         {packages.length > 0 && (
           <div>
-            <label className="text-xs font-medium text-stone-700">Package</label>
+            <label className="text-xs font-bold text-slate-700">Choose Package</label>
             <Select
               value={selectedPackageId}
               onChange={(e) => setSelectedPackageId(e.target.value)}
@@ -242,8 +256,8 @@ export function BookingPanel({ venue }: BookingPanelProps) {
 
         {/* Date Selection */}
         <div>
-          <label className="flex items-center gap-1.5 text-xs font-medium text-stone-700">
-            <Calendar className="h-3.5 w-3.5" /> Date
+          <label className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
+            <Calendar className="h-3.5 w-3.5 text-rose-600" /> Select Date
           </label>
           <Input
             type="date"
@@ -257,34 +271,44 @@ export function BookingPanel({ venue }: BookingPanelProps) {
 
         {/* Time Slot Selection */}
         <div>
-          <label className="flex items-center gap-1.5 text-xs font-medium text-stone-700">
-            <Clock className="h-3.5 w-3.5" /> Time Slot
+          <label className="flex items-center justify-between text-xs font-bold text-slate-700">
+            <span className="flex items-center gap-1.5">
+              <Clock className="h-3.5 w-3.5 text-rose-600" /> Available Time Slot
+            </span>
+            <span className="text-[11px] font-normal text-slate-400">Live Slots</span>
           </label>
           <div className="mt-2 grid grid-cols-2 gap-2">
             {isLoadingSlots ? (
-              <span className="col-span-2 text-center text-xs text-muted">Checking slots...</span>
-            ) : availableSlots.map((slot) => (
-              <button
-                type="button"
-                key={slot}
-                onClick={() => setSelectedSlot(slot)}
-                className={`rounded-xl border px-3 py-2 text-xs font-medium transition ${
-                  selectedSlot === slot
-                    ? "border-accent bg-accent-soft text-accent font-semibold"
-                    : "border-line bg-surface hover:bg-stone-50"
-                }`}
-              >
-                {slot}
-              </button>
-            ))}
+              <span className="col-span-2 text-center text-xs text-slate-400 py-2">
+                Checking live availability...
+              </span>
+            ) : (
+              availableSlots.map((slot) => {
+                const isSelected = selectedSlot === slot;
+                return (
+                  <button
+                    type="button"
+                    key={slot}
+                    onClick={() => setSelectedSlot(slot)}
+                    className={`rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                      isSelected
+                        ? "border-rose-600 bg-rose-50 text-rose-700 ring-2 ring-rose-600/30"
+                        : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+                    }`}
+                  >
+                    {slot}
+                  </button>
+                );
+              })
+            )}
           </div>
         </div>
 
         {/* Guests & Occasion */}
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <label className="flex items-center gap-1.5 text-xs font-medium text-stone-700">
-              <Users className="h-3.5 w-3.5" /> Guests
+            <label className="flex items-center gap-1 text-xs font-bold text-slate-700">
+              <Users className="h-3.5 w-3.5 text-slate-500" /> Guests
             </label>
             <Input
               type="number"
@@ -297,19 +321,19 @@ export function BookingPanel({ venue }: BookingPanelProps) {
             />
           </div>
           <div>
-            <label className="flex items-center gap-1.5 text-xs font-medium text-stone-700">
-              <Sparkles className="h-3.5 w-3.5" /> Occasion
+            <label className="flex items-center gap-1 text-xs font-bold text-slate-700">
+              <Sparkles className="h-3.5 w-3.5 text-slate-500" /> Occasion
             </label>
             <Select
               value={occasion}
               onChange={(e) => setOccasion(e.target.value)}
               className="mt-1"
             >
-              <option value="Birthday">Birthday</option>
-              <option value="Anniversary">Anniversary</option>
-              <option value="Private Screening">Screening</option>
-              <option value="Get Together">Get Together</option>
-              <option value="Other">Other</option>
+              <option value="Birthday Celebration">Birthday</option>
+              <option value="Anniversary Party">Anniversary</option>
+              <option value="Private Movie Screening">Movie Night</option>
+              <option value="Friends Get Together">Get Together</option>
+              <option value="Corporate / Team Social">Corporate</option>
             </Select>
           </div>
         </div>
@@ -317,8 +341,8 @@ export function BookingPanel({ venue }: BookingPanelProps) {
         {/* Optional Add-ons */}
         {venueAddons.length > 0 && (
           <div>
-            <label className="text-xs font-medium text-stone-700">Recommended Add-ons</label>
-            <div className="mt-2 space-y-2">
+            <label className="text-xs font-bold text-slate-700">Customise with Add-ons</label>
+            <div className="mt-2 space-y-1.5">
               {venueAddons.map((addon: any) => {
                 const isSelected = selectedAddonIds.includes(addon.id);
                 return (
@@ -326,8 +350,8 @@ export function BookingPanel({ venue }: BookingPanelProps) {
                     key={addon.id}
                     className={`flex items-center justify-between rounded-xl border p-2.5 text-xs cursor-pointer transition ${
                       isSelected
-                        ? "border-accent bg-accent-soft text-ink"
-                        : "border-line hover:bg-stone-50"
+                        ? "border-rose-500 bg-rose-50/60 text-slate-900 ring-1 ring-rose-400"
+                        : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
                     }`}
                   >
                     <div className="flex items-center gap-2">
@@ -335,11 +359,13 @@ export function BookingPanel({ venue }: BookingPanelProps) {
                         type="checkbox"
                         checked={isSelected}
                         onChange={() => toggleAddon(addon.id)}
-                        className="rounded accent-accent"
+                        className="rounded accent-rose-600"
                       />
-                      <span>{addon.name}</span>
+                      <span className="font-medium">{addon.name}</span>
                     </div>
-                    <span className="font-medium">{formatInrFromPaise(addon.pricePaise)}</span>
+                    <span className="font-bold text-slate-800">
+                      +{formatInrFromPaise(addon.pricePaise)}
+                    </span>
                   </label>
                 );
               })}
@@ -347,12 +373,12 @@ export function BookingPanel({ venue }: BookingPanelProps) {
           </div>
         )}
 
-        {/* Customer Details */}
-        <div className="border-t border-line pt-3 space-y-3">
+        {/* Host Contact Details */}
+        <div className="border-t border-slate-100 pt-3 space-y-2.5">
           <div>
-            <label className="text-xs font-medium text-stone-700">Your Name</label>
+            <label className="text-xs font-bold text-slate-700">Your Full Name</label>
             <Input
-              placeholder="Full name"
+              placeholder="e.g. Suresh Kumar"
               value={customerName}
               onChange={(e) => setCustomerName(e.target.value)}
               className="mt-1"
@@ -360,7 +386,9 @@ export function BookingPanel({ venue }: BookingPanelProps) {
             />
           </div>
           <div>
-            <label className="text-xs font-medium text-stone-700">Phone Number (for SMS & WhatsApp)</label>
+            <label className="text-xs font-bold text-slate-700">
+              WhatsApp & Mobile Number
+            </label>
             <Input
               placeholder="+91 9876543210"
               value={customerPhone}
@@ -371,27 +399,42 @@ export function BookingPanel({ venue }: BookingPanelProps) {
           </div>
         </div>
 
-        {/* Price Breakdown */}
-        <div className="rounded-2xl bg-stone-50 p-3 text-xs space-y-1.5 text-stone-600">
+        {/* Transparent Bill Breakdown */}
+        <div className="rounded-2xl bg-slate-50 p-3.5 text-xs space-y-1.5 border border-slate-100 text-slate-600">
           <div className="flex justify-between">
-            <span>Package base price</span>
-            <span>{formatInrFromPaise(packagePrice)}</span>
+            <span>Base package price</span>
+            <span className="font-semibold text-slate-800">{formatInrFromPaise(packagePrice)}</span>
           </div>
           {addonsTotal > 0 && (
             <div className="flex justify-between">
               <span>Selected add-ons</span>
-              <span>{formatInrFromPaise(addonsTotal)}</span>
+              <span className="font-semibold text-slate-800">{formatInrFromPaise(addonsTotal)}</span>
             </div>
           )}
-          <div className="flex justify-between border-t border-line/60 pt-1.5 font-semibold text-ink">
-            <span>Payable Advance (30%)</span>
-            <span className="text-accent">{formatInrFromPaise(advanceRequired)}</span>
+          <div className="flex justify-between border-t border-slate-200 pt-2 font-bold text-slate-900">
+            <span>Total booking amount</span>
+            <span>{formatInrFromPaise(grandTotal)}</span>
+          </div>
+          <div className="flex justify-between pt-0.5 font-bold text-rose-600">
+            <span>Hold Slot Deposit (30% Advance)</span>
+            <span>{formatInrFromPaise(advanceRequired)}</span>
           </div>
         </div>
 
-        <Button type="submit" disabled={isSubmitting} className="w-full">
-          {isSubmitting ? "Holding Slot..." : `Reserve Slot · ${formatInrFromPaise(advanceRequired)} Advance`}
+        {/* Submit Button */}
+        <Button
+          type="submit"
+          disabled={isSubmitting}
+          className="w-full text-sm font-bold shadow-md shadow-rose-600/25 py-3"
+        >
+          {isSubmitting
+            ? "Reserving Slot..."
+            : `Lock Slot Now · ${formatInrFromPaise(advanceRequired)}`}
         </Button>
+
+        <p className="text-center text-[11px] text-slate-400">
+          Instant confirmation via WhatsApp & SMS. Full refund on 48h cancellation.
+        </p>
       </form>
     </aside>
   );

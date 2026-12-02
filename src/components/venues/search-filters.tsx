@@ -29,12 +29,12 @@ export function SearchFilters({ city }: { city: string }) {
     <aside className="hidden space-y-6 md:block">
       <div className="flex items-center justify-between border-b border-slate-200 pb-3">
         <div className="flex items-center gap-1.5 font-bold text-slate-900 text-sm">
-          <Filter className="h-4 w-4 text-rose-600" />
+          <Filter className="h-4 w-4 text-[#FF6A00]" />
           <span>Filters</span>
         </div>
         <Link
           href={`/venues/${city}`}
-          className="flex items-center gap-1 text-[11px] font-semibold text-rose-600 hover:underline"
+          className="flex items-center gap-1 text-[11px] font-semibold text-[#FF6A00] hover:underline"
         >
           <RotateCcw className="h-3 w-3" />
           <span>Reset</span>
@@ -44,7 +44,7 @@ export function SearchFilters({ city }: { city: string }) {
       {/* Category Type */}
       <div>
         <p className="flex items-center gap-1.5 text-xs font-bold text-slate-700 uppercase tracking-wider mb-2.5">
-          <Tag className="h-3.5 w-3.5 text-rose-600" />
+          <Tag className="h-3.5 w-3.5 text-[#FF6A00]" />
           Venue Type
         </p>
         <div className="space-y-1.5 text-xs">
@@ -52,7 +52,7 @@ export function SearchFilters({ city }: { city: string }) {
             <Link
               key={t.label}
               href={`/venues/${city}${t.type ? `?venueType=${t.type}` : ""}`}
-              className="block rounded-xl border border-slate-200/90 bg-white px-3 py-2 font-medium text-slate-700 hover:border-rose-500 hover:bg-rose-50/50 hover:text-rose-700 transition"
+              className="block rounded-xl border border-slate-200/90 bg-white px-3 py-2 font-medium text-slate-700 hover:border-[#FF6A00] hover:bg-[#FFF3E0] hover:text-[#FF6A00] transition"
             >
               {t.label}
             </Link>
@@ -63,7 +63,7 @@ export function SearchFilters({ city }: { city: string }) {
       {/* Locality Filter */}
       <div>
         <p className="flex items-center gap-1.5 text-xs font-bold text-slate-700 uppercase tracking-wider mb-2.5">
-          <MapPin className="h-3.5 w-3.5 text-rose-600" />
+          <MapPin className="h-3.5 w-3.5 text-[#FF6A00]" />
           Vijayawada Hubs
         </p>
         <div className="space-y-1.5 text-xs">
@@ -71,9 +71,10 @@ export function SearchFilters({ city }: { city: string }) {
             <Link
               key={loc}
               href={`/venues/${city}?q=${encodeURIComponent(loc)}`}
-              className="block rounded-xl border border-slate-200/90 bg-white px-3 py-2 font-medium text-slate-700 hover:border-rose-500 hover:bg-rose-50/50 hover:text-rose-700 transition"
+              className="flex items-center gap-1.5 rounded-xl border border-slate-200/90 bg-white px-3 py-2 font-medium text-slate-700 hover:border-[#FF6A00] hover:bg-[#FFF3E0] hover:text-[#FF6A00] transition"
             >
-              📍 {loc}
+              <MapPin className="h-3.5 w-3.5 text-[#FF6A00] shrink-0" />
+              <span>{loc}</span>
             </Link>
           ))}
         </div>
@@ -89,7 +90,7 @@ export function SearchFilters({ city }: { city: string }) {
             <Link
               key={pb.label}
               href={`/venues/${city}?maxBudgetPaise=${pb.budget}`}
-              className="block rounded-xl border border-slate-200/90 bg-white px-3 py-2 font-medium text-slate-700 hover:border-rose-500 hover:bg-rose-50/50 hover:text-rose-700 transition"
+              className="block rounded-xl border border-slate-200/90 bg-white px-3 py-2 font-medium text-slate-700 hover:border-[#FF6A00] hover:bg-[#FFF3E0] hover:text-[#FF6A00] transition"
             >
               {pb.label}
             </Link>

@@ -4,7 +4,7 @@ import { VenueCard } from "@/components/venues/venue-card";
 import { SearchForm } from "@/components/venues/search-form";
 import { EmptyState } from "@/components/ui/primitives";
 import { SearchFilters } from "@/components/venues/search-filters";
-import { MapPin, SlidersHorizontal, Sparkles } from "lucide-react";
+import { MapPin, SlidersHorizontal, Clock } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -33,10 +33,10 @@ export default async function VenuesPage({
 
   const categoryChips = [
     { label: "All Venues", type: "" },
-    { label: "🎬 Private Theatres", type: "PRIVATE_THEATRE" },
-    { label: "🎉 Birthday Venues", type: "BIRTHDAY_VENUE" },
-    { label: "🏛️ Banquet Halls", type: "PARTY_HALL" },
-    { label: "✨ Rooftop & Lounges", type: "CELEBRATION_SPACE" },
+    { label: "Private Theatres", type: "PRIVATE_THEATRE" },
+    { label: "Birthday Venues", type: "BIRTHDAY_VENUE" },
+    { label: "Banquet Halls", type: "PARTY_HALL" },
+    { label: "Rooftop & Lounges", type: "CELEBRATION_SPACE" },
   ];
 
   return (
@@ -46,7 +46,7 @@ export default async function VenuesPage({
         <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
           {/* Breadcrumbs */}
           <nav className="flex items-center gap-2 text-xs font-medium text-slate-400">
-            <Link href="/" className="hover:text-rose-600 transition">Home</Link>
+            <Link href="/" className="hover:text-[#FF6A00] transition">Home</Link>
             <span>/</span>
             <span className="text-slate-600">Venues</span>
             <span>/</span>
@@ -56,17 +56,17 @@ export default async function VenuesPage({
           <div className="mt-3 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700">
-                  <MapPin className="h-3 w-3 text-rose-600" />
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF3E0] px-2.5 py-0.5 text-xs font-semibold text-[#FF6A00] border border-orange-200">
+                  <MapPin className="h-3 w-3 text-[#FF6A00]" />
                   {cityName} Edition
                 </span>
                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
-                  <Sparkles className="h-3 w-3 text-emerald-600" />
+                  <Clock className="h-3 w-3 text-emerald-600" />
                   Instant 15-Min Hold
                 </span>
               </div>
               <h1 className="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
-                Celebration & Party Spaces in {cityName}
+                Celebration &amp; Party Spaces in {cityName}
               </h1>
               <p className="mt-1 text-sm text-slate-500">
                 Browse verified private theatres, banquet halls, and party spots with live slot reservation
@@ -90,8 +90,8 @@ export default async function VenuesPage({
                   href={`/venues/${city}${chip.type ? `?type=${chip.type}` : ""}`}
                   className={`inline-flex shrink-0 items-center rounded-full px-4 py-1.5 text-xs font-semibold transition ${
                     active
-                      ? "bg-rose-600 text-white shadow-sm"
-                      : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                      ? "bg-[#FF6A00] text-white shadow-sm shadow-[#FF6A00]/25"
+                      : "bg-slate-100 text-slate-700 hover:bg-[#FFF3E0] hover:text-[#FF6A00]"
                   }`}
                 >
                   {chip.label}
@@ -126,7 +126,7 @@ export default async function VenuesPage({
               <div className="lg:hidden">
                 <details className="relative">
                   <summary className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-xs">
-                    <SlidersHorizontal className="h-3.5 w-3.5 text-rose-600" />
+                    <SlidersHorizontal className="h-3.5 w-3.5 text-[#FF6A00]" />
                     Filters
                   </summary>
                   <div className="absolute right-0 top-full z-30 mt-2 w-72 rounded-2xl border border-slate-200 bg-white p-4 shadow-xl">

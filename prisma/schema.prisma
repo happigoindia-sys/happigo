@@ -3,8 +3,9 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 enum UserRole {
@@ -162,6 +163,26 @@ enum MonetizationModel {
   FEATURED_PLACEMENT
 }
 
+enum PromotionPlacement {
+  HERO_BANNER
+  RECOMMENDED_BOOST
+  PREMIERE_SPOTLIGHT
+}
+
+enum PromotionBillingMode {
+  FIXED_PREPAID
+  COMMISSION_BOOST
+}
+
+enum PromotionStatus {
+  PENDING_PAYMENT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  PAUSED
+  EXPIRED
+}
+
 model User {
   id            String     @id @default(cuid())
   email         String     @unique
@@ -189,6 +210,8 @@ model User {
   auditLogs          AuditLog[]
   recentlyViewed     RecentlyViewedVenue[]
   idempotencyKeys    IdempotencyKey[]
+  requestedPromotions VenuePromotion[]     @relation("PromotionRequester")
+  reviewedPromotions  VenuePromotion[]     @relation("PromotionReviewer")
 
   @@index([role, status])
   @@index([phone])
@@ -303,6 +326,7 @@ model Venue {
   supportTickets     SupportTicket[]
   disputes           Dispute[]
   settlements        Settlement[]
+  promotions         VenuePromotion[]
 
   @@index([cityId, status])
   @@index([status, isFeatured])
@@ -835,4 +859,49 @@ model PlatformSetting {
   id    String @id @default("default")
   json  Json
   updatedAt DateTime @updatedAt
+}
+
+model VenuePromotion {
+  id                 String               @id @default(cuid())
+  venueId            String
+  requestedById      String
+  placement          PromotionPlacement   @default(HERO_BANNER)
+  billingMode        PromotionBillingMode @default(FIXED_PREPAID)
+  durationDays       Int                  @default(7)
+  pricePaise         Int                  @default(99900)
+  extraCommissionPct Int                  @default(0)
+
+  brandTag           String
+  headline           String
+  offerLine          String
+  ctaText            String               @default("Book Slot Now")
+  footnote           String?
+  imageUrl           String
+
+  paymentStatus      PaymentStatus        @default(PENDING)
+  paymentRef         String?
+  paidAt             DateTime?
+
+  status             PromotionStatus      @default(PENDING_APPROVAL)
+  priority           Int                  @default(10)
+  startsAt           DateTime
+  endsAt             DateTime
+
+  reviewedById       String?
+  reviewedAt         DateTime?
+  rejectionReason    String?
+
+  impressions        Int                  @default(0)
+  clicks             Int                  @default(0)
+
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+
+  venue       Venue @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  requestedBy User  @relation("PromotionRequester", fields: [requestedById], references: [id])
+  reviewedBy  User? @relation("PromotionReviewer", fields: [reviewedById], references: [id])
+
+  @@index([status, placement, startsAt, endsAt])
+  @@index([venueId, createdAt])
+  @@index([requestedById])
 }

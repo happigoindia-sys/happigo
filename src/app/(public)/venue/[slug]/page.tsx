@@ -12,7 +12,7 @@ import {
   ShieldCheck,
   Check,
   Clock,
-  Sparkles,
+  Building2,
   Share2,
   Heart,
   ChevronRight,
@@ -30,7 +30,7 @@ export async function generateMetadata({
   const venue = await getPublicVenue(slug).catch(() => null);
   if (!venue) return { title: "Venue Not Found" };
   return {
-    title: `${venue.name} - Vijayawada Party Venue | BookMyShow & District`,
+    title: `${venue.name} - Vijayawada Celebration Venue | Happigo`,
     description: venue.tagline ?? venue.description.slice(0, 150),
     alternates: { canonical: `/venue/${venue.slug}` },
   };
@@ -55,11 +55,11 @@ export default async function VenuePage({
       <div className="border-b border-slate-200/70 bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
           <nav className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
-            <Link href="/" className="hover:text-rose-600 transition">
+            <Link href="/" className="hover:text-[#FF6A00] transition">
               Home
             </Link>
             <ChevronRight className="h-3 w-3 text-slate-400" />
-            <Link href={`/venues/${venue.city.slug}`} className="hover:text-rose-600 transition">
+            <Link href={`/venues/${venue.city.slug}`} className="hover:text-[#FF6A00] transition">
               {venue.city.name}
             </Link>
             <ChevronRight className="h-3 w-3 text-slate-400" />
@@ -80,7 +80,7 @@ export default async function VenuePage({
             </button>
             <button
               type="button"
-              className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700 shadow-xs hover:bg-rose-50 hover:text-rose-600 transition"
+              className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700 shadow-xs hover:bg-[#FFF3E0] hover:text-[#FF6A00] transition"
             >
               <Heart className="h-3.5 w-3.5" />
               Save
@@ -103,7 +103,7 @@ export default async function VenuePage({
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
             <div className="absolute bottom-4 left-4 flex items-center gap-2">
-              <span className="rounded-full bg-rose-600/90 backdrop-blur-md px-3 py-1 text-xs font-bold text-white shadow-md">
+              <span className="rounded-full bg-[#FF6A00]/95 backdrop-blur-md px-3 py-1 text-xs font-bold text-white shadow-md">
                 Featured Space
               </span>
               <span className="rounded-full bg-black/60 backdrop-blur-md px-3 py-1 text-xs font-medium text-white">
@@ -170,13 +170,13 @@ export default async function VenuePage({
               </h1>
 
               {venue.tagline && (
-                <p className="mt-1 text-base font-medium text-rose-600">
+                <p className="mt-1 text-base font-medium text-[#FF6A00]">
                   {venue.tagline}
                 </p>
               )}
 
               <div className="mt-3 flex items-center gap-2 text-sm text-slate-600">
-                <MapPin className="h-4 w-4 text-rose-600 shrink-0" />
+                <MapPin className="h-4 w-4 text-[#FF6A00] shrink-0" />
                 <span>
                   {venue.locality}, {venue.city.name} —{" "}
                   <span className="text-slate-400">{venue.addressLine}</span>
@@ -194,7 +194,7 @@ export default async function VenuePage({
               </div>
               <div className="sm:border-r border-slate-100 pr-3">
                 <p className="text-xs font-medium text-slate-400">Starting At</p>
-                <p className="text-sm font-bold text-rose-600">
+                <p className="text-sm font-bold text-[#FF6A00]">
                   {formatInrFromPaise(venue.startingPricePaise)}
                 </p>
               </div>
@@ -211,7 +211,7 @@ export default async function VenuePage({
             {/* About / Description */}
             <section className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xs">
               <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-                <Sparkles className="h-5 w-5 text-rose-600" />
+                <Building2 className="h-5 w-5 text-[#FF6A00]" />
                 About This Space
               </h2>
               <p className="mt-4 text-[15px] leading-relaxed text-slate-600 whitespace-pre-line">
@@ -273,7 +273,7 @@ export default async function VenuePage({
                       <p className="mt-1 text-xs text-slate-500">{pkg.description}</p>
 
                       <div className="mt-4">
-                        <span className="text-2xl font-black text-rose-600">
+                        <span className="text-2xl font-black text-[#FF6A00]">
                           {formatInrFromPaise(pkg.pricePaise)}
                         </span>
                         <span className="text-xs text-slate-400 ml-1">all-inclusive</span>
@@ -312,7 +312,7 @@ export default async function VenuePage({
                     >
                       <p className="font-semibold text-slate-900 text-sm">{a.name}</p>
                       <p className="mt-1 text-xs text-slate-500 line-clamp-2">{a.description}</p>
-                      <p className="mt-3 text-sm font-bold text-rose-600">
+                      <p className="mt-3 text-sm font-bold text-[#FF6A00]">
                         {formatInrFromPaise(a.pricePaise)}
                       </p>
                     </div>
@@ -324,7 +324,7 @@ export default async function VenuePage({
             {/* Location Map Section */}
             <section className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xs">
               <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-                <MapPin className="h-5 w-5 text-rose-600" />
+                <MapPin className="h-5 w-5 text-[#FF6A00]" />
                 Location & Accessibility
               </h2>
               <p className="mt-1 text-sm text-slate-600">
@@ -361,7 +361,7 @@ export default async function VenuePage({
                     Customer Reviews
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Verified party hosts who booked through District Vijayawada
+                    Verified party hosts who booked through Happigo Vijayawada
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-1.5 text-emerald-800">

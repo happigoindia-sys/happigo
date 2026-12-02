@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { sendEmail } from "@/lib/email/send";
+import { sendWhatsAppBookingConfirmation, sendWhatsAppMessage } from "@/lib/whatsapp/send";
 import { logError } from "@/lib/logger";
 import { formatInrFromPaise } from "@/lib/utils";
 
@@ -59,6 +60,39 @@ export async function notifyBookingEvent(
         type: "owner_new_booking",
         userId: booking.venue.ownerId,
       });
+
+      // Send WhatsApp confirmation to customer
+      if (booking.customerPhone) {
+        try {
+          await sendWhatsAppBookingConfirmation({
+            customerPhone: booking.customerPhone,
+            customerName: booking.customerName,
+            venueName: booking.venue.name,
+            locality: booking.venue.locality,
+            dateStr: booking.startsAt.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }),
+            timeSlot: `${booking.startsAt.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })} - ${booking.endsAt.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}`,
+            guestCount: booking.guestCount,
+            advanceAmount: booking.advanceAmountPaise / 100,
+            balanceAmount: booking.remainingAmountPaise / 100,
+            bookingNumber: booking.publicId,
+          });
+        } catch (wErr) {
+          logError("notification_whatsapp_customer_failed", wErr, { bookingId });
+        }
+      }
+
+      // Send WhatsApp alert to venue partner
+      const ownerPhone = booking.venue.contactPhone || booking.venue.owner.phone;
+      if (ownerPhone) {
+        try {
+          await sendWhatsAppMessage({
+            to: ownerPhone,
+            text: `⚡ *New Happigo Booking Alert!*\n\nHi ${booking.venue.owner.name || "Partner"}, you have a new booking at *${booking.venue.name}*:\n\n👤 *Guest*: ${booking.customerName} (${booking.customerPhone})\n📅 *Slot*: ${booking.startsAt.toLocaleDateString("en-IN", { day: "numeric", month: "short" })} (${booking.startsAt.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })} - ${booking.endsAt.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })})\n👥 *Guests*: ${booking.guestCount}\n💵 *Balance to Collect*: ₹${(booking.remainingAmountPaise / 100).toLocaleString("en-IN")}\n🔖 *Booking*: #${booking.publicId}\n\n_Happigo · Find It. Book It. Go._`,
+          });
+        } catch (wErr) {
+          logError("notification_whatsapp_owner_failed", wErr, { bookingId });
+        }
+      }
     }
     if (type === "cancelled") {
       await sendEmail({
@@ -88,7 +122,7 @@ function wrap(inner: string) {
   <table width="100%" cellpadding="0" cellspacing="0"><tr><td style="padding:32px 16px">
   <table width="600" align="center" cellpadding="0" cellspacing="0" style="background:#fff;border:1px solid #e7e0d6;border-radius:16px;padding:32px">
   <tr><td>
-  <p style="letter-spacing:.18em;text-transform:uppercase;font-size:11px;color:#9a3412;margin:0 0 12px">Party Venue</p>
+  <p style="letter-spacing:.18em;text-transform:uppercase;font-size:11px;color:#FF6A00;margin:0 0 12px;font-weight:bold">Happigo · Find It. Book It. Go.</p>
   ${inner}
   </td></tr></table></td></tr></table></body></html>`;
 }

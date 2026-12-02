@@ -1,8 +1,9 @@
 import { getCurrentUser } from "@/lib/auth/session";
+import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { ownerOverview } from "@/lib/analytics/service";
 import Link from "next/link";
-import { Badge, Button, StatusBadge } from "@/components/ui/primitives";
+import { Button, StatusBadge } from "@/components/ui/primitives";
 import { formatInrFromPaise } from "@/lib/utils";
 import {
   Calendar,
@@ -10,8 +11,6 @@ import {
   DollarSign,
   Building,
   TrendingUp,
-  Clock,
-  Sparkles,
   ExternalLink,
 } from "lucide-react";
 
@@ -19,7 +18,9 @@ export const dynamic = "force-dynamic";
 
 export default async function OwnerDashboardPage() {
   const user = await getCurrentUser();
-  if (!user) return null;
+  if (!user || (user.role !== "VENUE_OWNER" && user.role !== "VENUE_STAFF")) {
+    redirect("/owner/login");
+  }
 
   const venues = await prisma.venue.findMany({
     where: { ownerId: user.id },
@@ -43,17 +44,18 @@ export default async function OwnerDashboardPage() {
   return (
     <div className="space-y-8">
       {/* Top Welcome */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-ink sm:text-3xl">Partner Dashboard</h1>
           <p className="text-xs sm:text-sm text-muted">
             Manage your Vijayawada celebration venues, calendar slots, and upcoming bookings.
           </p>
         </div>
-        <Link href="/owner/onboarding">
-          <Button className="text-xs">
-            + Register New Venue
-          </Button>
+        <Link
+          href="/owner/promotions"
+          className="inline-flex items-center justify-center rounded-xl bg-[#FF6A00] hover:bg-[#E65100] px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm transition whitespace-nowrap"
+        >
+          Promote on Homepage Banner
         </Link>
       </div>
 
@@ -62,13 +64,8 @@ export default async function OwnerDashboardPage() {
           <Building className="mx-auto h-12 w-12 text-muted" />
           <h2 className="mt-4 text-xl font-semibold">No Venues Listed Yet</h2>
           <p className="mt-2 text-sm text-muted max-w-md mx-auto">
-            You don't have any registered celebration spaces under your owner profile. Submit your first private theatre or party hall to begin.
+            You don't have any registered celebration spaces under your owner profile.
           </p>
-          <div className="mt-6">
-            <Link href="/owner/onboarding">
-              <Button>List Your First Venue</Button>
-            </Link>
-          </div>
         </div>
       ) : (
         <>

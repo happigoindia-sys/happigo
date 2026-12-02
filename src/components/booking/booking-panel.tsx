@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { formatInrFromPaise } from "@/lib/utils";
 import { Button, Input, Select, Badge } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/toast";
-import { Calendar, Clock, Users, CheckCircle, Sparkles, ShieldCheck, Zap } from "lucide-react";
+import { Calendar, Clock, Users, CheckCircle, PartyPopper, ShieldCheck, Zap } from "lucide-react";
 
 interface BookingPanelProps {
   venue: any;
@@ -159,8 +159,8 @@ export function BookingPanel({ venue }: BookingPanelProps) {
               <span className="font-bold text-slate-900">{formatInrFromPaise(grandTotal)}</span>
             </div>
             <div className="flex justify-between border-t border-slate-200 pt-2 font-bold text-sm">
-              <span className="text-rose-600">Advance Payable (30%)</span>
-              <span className="text-rose-600">{formatInrFromPaise(advanceRequired)}</span>
+              <span className="text-[#FF6A00]">Advance Payable (30%)</span>
+              <span className="text-[#FF6A00]">{formatInrFromPaise(advanceRequired)}</span>
             </div>
           </div>
 
@@ -188,7 +188,7 @@ export function BookingPanel({ venue }: BookingPanelProps) {
               Pay Advance ({formatInrFromPaise(advanceRequired)})
             </Button>
             <p className="flex items-center justify-center gap-1 text-[11px] text-slate-400">
-              <Clock className="h-3 w-3 text-rose-500" />
+              <Clock className="h-3 w-3 text-[#FF6A00]" />
               15-minute hold expires automatically if advance is not received.
             </p>
           </div>
@@ -212,8 +212,8 @@ export function BookingPanel({ venue }: BookingPanelProps) {
             <ShieldCheck className="h-3 w-3" /> 100% Price Match Guarantee
           </span>
         </div>
-        <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-3 py-1 text-xs font-bold text-rose-600 ring-1 ring-rose-200">
-          <Zap className="h-3 w-3 fill-rose-600" /> Instant Hold
+        <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF3E0] px-3 py-1 text-xs font-bold text-[#FF6A00] ring-1 ring-orange-200">
+          <Zap className="h-3 w-3 fill-[#FF6A00]" /> Instant Hold
         </span>
       </div>
 
@@ -257,7 +257,7 @@ export function BookingPanel({ venue }: BookingPanelProps) {
         {/* Date Selection */}
         <div>
           <label className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
-            <Calendar className="h-3.5 w-3.5 text-rose-600" /> Select Date
+            <Calendar className="h-3.5 w-3.5 text-[#FF6A00]" /> Select Date
           </label>
           <Input
             type="date"
@@ -273,7 +273,7 @@ export function BookingPanel({ venue }: BookingPanelProps) {
         <div>
           <label className="flex items-center justify-between text-xs font-bold text-slate-700">
             <span className="flex items-center gap-1.5">
-              <Clock className="h-3.5 w-3.5 text-rose-600" /> Available Time Slot
+              <Clock className="h-3.5 w-3.5 text-[#FF6A00]" /> Available Time Slot
             </span>
             <span className="text-[11px] font-normal text-slate-400">Live Slots</span>
           </label>
@@ -292,7 +292,7 @@ export function BookingPanel({ venue }: BookingPanelProps) {
                     onClick={() => setSelectedSlot(slot)}
                     className={`rounded-xl border px-3 py-2 text-xs font-bold transition ${
                       isSelected
-                        ? "border-rose-600 bg-rose-50 text-rose-700 ring-2 ring-rose-600/30"
+                        ? "border-[#FF6A00] bg-[#FFF3E0] text-[#FF6A00] ring-2 ring-[#FF6A00]/30"
                         : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
                     }`}
                   >
@@ -322,7 +322,7 @@ export function BookingPanel({ venue }: BookingPanelProps) {
           </div>
           <div>
             <label className="flex items-center gap-1 text-xs font-bold text-slate-700">
-              <Sparkles className="h-3.5 w-3.5 text-slate-500" /> Occasion
+              <PartyPopper className="h-3.5 w-3.5 text-slate-500" /> Occasion
             </label>
             <Select
               value={occasion}
@@ -350,7 +350,7 @@ export function BookingPanel({ venue }: BookingPanelProps) {
                     key={addon.id}
                     className={`flex items-center justify-between rounded-xl border p-2.5 text-xs cursor-pointer transition ${
                       isSelected
-                        ? "border-rose-500 bg-rose-50/60 text-slate-900 ring-1 ring-rose-400"
+                        ? "border-[#FF6A00] bg-[#FFF3E0]/70 text-slate-900 ring-1 ring-[#FF6A00]"
                         : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
                     }`}
                   >
@@ -359,7 +359,7 @@ export function BookingPanel({ venue }: BookingPanelProps) {
                         type="checkbox"
                         checked={isSelected}
                         onChange={() => toggleAddon(addon.id)}
-                        className="rounded accent-rose-600"
+                        className="rounded accent-[#FF6A00]"
                       />
                       <span className="font-medium">{addon.name}</span>
                     </div>
@@ -415,7 +415,7 @@ export function BookingPanel({ venue }: BookingPanelProps) {
             <span>Total booking amount</span>
             <span>{formatInrFromPaise(grandTotal)}</span>
           </div>
-          <div className="flex justify-between pt-0.5 font-bold text-rose-600">
+          <div className="flex justify-between pt-0.5 font-bold text-[#FF6A00]">
             <span>Hold Slot Deposit (30% Advance)</span>
             <span>{formatInrFromPaise(advanceRequired)}</span>
           </div>
@@ -425,7 +425,7 @@ export function BookingPanel({ venue }: BookingPanelProps) {
         <Button
           type="submit"
           disabled={isSubmitting}
-          className="w-full text-sm font-bold shadow-md shadow-rose-600/25 py-3"
+          className="w-full text-sm font-bold shadow-md shadow-[#FF6A00]/25 py-3"
         >
           {isSubmitting
             ? "Reserving Slot..."

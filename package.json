@@ -9,6 +9,7 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@paper-design/shaders": "^0.0.82",
     "@prisma/client": "^6.16.3",
     "@sentry/nextjs": "^11.4.0",
     "@supabase/supabase-js": "^2.117.2",

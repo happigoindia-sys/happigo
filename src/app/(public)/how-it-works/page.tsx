@@ -3,8 +3,8 @@ import { Button } from "@/components/ui/primitives";
 import { Search, CalendarCheck, CreditCard, PartyPopper, Store, Clock, ShieldCheck } from "lucide-react";
 
 export const metadata = {
-  title: "How It Works · Party Venue Vijayawada",
-  description: "Learn how to find, reserve, and celebrate at private theatres, party halls, and celebration venues in Vijayawada.",
+  title: "How It Works · Happigo Vijayawada",
+  description: "Learn how to find, reserve, and celebrate at private theatres, party halls, and celebration venues in Vijayawada with Happigo.",
 };
 
 export default function HowItWorksPage() {
@@ -54,7 +54,7 @@ export default function HowItWorksPage() {
       <div className="text-center">
         <p className="text-xs uppercase tracking-widest text-accent font-semibold">Seamless Celebrations</p>
         <h1 className="mt-3 text-3xl md:text-5xl font-bold tracking-tight">
-          How Party Venue Works
+          How Happigo Works
         </h1>
         <p className="mt-4 max-w-2xl mx-auto text-muted text-base md:text-lg">
           We bring Vijayawada’s top private theatres, birthday halls, and celebration spaces together with verified slots and instant booking.

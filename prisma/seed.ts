@@ -103,16 +103,12 @@ async function main() {
     ),
   );
 
-  await prisma.commissionConfig.upsert({
-    where: { venueId: undefined as unknown as string },
-    update: {},
-    create: { bps: 1000, model: "BOOKING_COMMISSION", isActive: true },
-  }).catch(async () => {
-    const existing = await prisma.commissionConfig.findFirst({ where: { venueId: null } });
-    if (!existing) {
-      await prisma.commissionConfig.create({ data: { bps: 1000, isActive: true } });
-    }
-  });
+  const existingCommission = await prisma.commissionConfig.findFirst({ where: { venueId: null } });
+  if (!existingCommission) {
+    await prisma.commissionConfig.create({
+      data: { bps: 1000, model: "BOOKING_COMMISSION", isActive: true },
+    });
+  }
 
   await prisma.platformSetting.upsert({
     where: { id: "default" },

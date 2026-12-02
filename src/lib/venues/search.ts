@@ -1,6 +1,5 @@
 import { Prisma, VenueStatus } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { MOCK_VENUES, type MockVenue } from "./mock-venues";
 
 export async function searchVenues(input: {
   city?: string;
@@ -64,41 +63,11 @@ export async function searchVenues(input: {
       }),
     ]);
 
-    if (total > 0 && items.length > 0) {
-      return { total, page, pageSize, items };
-    }
+    return { total, page, pageSize, items };
   } catch (err) {
-    // Database unreachable; seamlessly fallback to curated Vijayawada venues
+    console.error("searchVenues error:", err);
+    return { total: 0, page: 1, pageSize, items: [] };
   }
-
-  // Filter curated mock venues
-  let filtered = [...MOCK_VENUES];
-
-  if (input.venueType) {
-    const vt = input.venueType.toUpperCase().replace("-", "_");
-    filtered = filtered.filter((v) => v.venueType === vt);
-  }
-  if (input.guests) {
-    filtered = filtered.filter((v) => v.maxCapacity >= (input.guests || 1));
-  }
-  if (input.maxBudgetPaise) {
-    filtered = filtered.filter((v) => v.startingPricePaise <= (input.maxBudgetPaise || 9999999));
-  }
-  if (input.q) {
-    const qLower = input.q.toLowerCase();
-    filtered = filtered.filter(
-      (v) =>
-        v.name.toLowerCase().includes(qLower) ||
-        v.locality.toLowerCase().includes(qLower) ||
-        v.description.toLowerCase().includes(qLower)
-    );
-  }
-
-  const total = filtered.length;
-  const startIdx = (page - 1) * pageSize;
-  const items = filtered.slice(startIdx, startIdx + pageSize);
-
-  return { total, page, pageSize, items: items as any };
 }
 
 export async function getPublicVenue(slug: string) {
@@ -129,11 +98,9 @@ export async function getPublicVenue(slug: string) {
       },
     });
 
-    if (venue) return venue;
+    return venue;
   } catch (err) {
-    // Fallback to mock venue
+    console.error("getPublicVenue error:", err);
+    return null;
   }
-
-  const mock = MOCK_VENUES.find((v) => v.slug === slug) || MOCK_VENUES[0];
-  return mock as any;
 }

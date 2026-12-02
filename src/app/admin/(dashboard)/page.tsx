@@ -1,9 +1,12 @@
 import { getCurrentUser } from "@/lib/auth/session";
+import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { adminOverview } from "@/lib/analytics/service";
 import { formatInrFromPaise } from "@/lib/utils";
 import { Badge, StatusBadge } from "@/components/ui/primitives";
 import { AdminVenueActions } from "./admin-actions";
+import { AdminPromotionActions } from "./promotion-actions";
+import Image from "next/image";
 import {
   Building2,
   Users,
@@ -11,15 +14,19 @@ import {
   Percent,
   Banknote,
   ShieldAlert,
+  Megaphone,
+  MousePointerClick,
 } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminDashboardPage() {
   const user = await getCurrentUser();
-  if (!user || user.role !== "PLATFORM_ADMIN") return null;
+  if (!user || user.role !== "PLATFORM_ADMIN") {
+    redirect("/admin/login");
+  }
 
-  const [stats, pendingVenues, recentBookings, recentUsers] = await Promise.all([
+  const [stats, pendingVenues, recentBookings, recentUsers, promotions] = await Promise.all([
     adminOverview(),
     prisma.venue.findMany({
       where: { status: "PENDING_REVIEW" },
@@ -35,7 +42,30 @@ export default async function AdminDashboardPage() {
       take: 6,
       orderBy: { createdAt: "desc" },
     }),
+    prisma.venuePromotion
+      .findMany({
+        take: 25,
+        include: {
+          venue: {
+            select: {
+              id: true,
+              name: true,
+              locality: true,
+              owner: { select: { name: true, email: true, phone: true } },
+            },
+          },
+        },
+        orderBy: [{ status: "asc" }, { createdAt: "desc" }],
+      })
+      .catch(() => []),
   ]);
+
+  const pendingPromoCount = promotions.filter(
+    (p) => p.status === "PENDING_APPROVAL" || p.status === "PENDING_PAYMENT"
+  ).length;
+  const approvedPromoRevenuePaise = promotions
+    .filter((p) => p.status === "APPROVED" && p.billingMode === "FIXED_PREPAID")
+    .reduce((sum, p) => sum + p.pricePaise, 0);
 
   return (
     <div className="space-y-8">
@@ -83,6 +113,96 @@ export default async function AdminDashboardPage() {
           <p className="mt-2 text-2xl font-bold text-ink">{formatInrFromPaise(stats.commissionPaise)}</p>
           <p className="mt-1 text-[11px] text-muted">Platform take</p>
         </div>
+      </div>
+
+      {/* Paid Promotions & Hero Banner Approval Queue */}
+      <div className="rounded-3xl border border-line bg-surface p-6 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <Megaphone className="h-5 w-5 text-[#FF6A00]" />
+            <h2 className="text-lg font-bold text-ink">
+              Paid Promotions &amp; Hero Banner Approvals
+            </h2>
+            <span className="rounded-full bg-orange-100 px-2.5 py-0.5 text-xs font-bold text-[#FF6A00]">
+              {pendingPromoCount} pending
+            </span>
+          </div>
+          <div className="text-xs font-semibold text-zinc-600">
+            Approved Ad Revenue:{" "}
+            <span className="text-[#FF6A00] font-bold">
+              {formatInrFromPaise(approvedPromoRevenuePaise)}
+            </span>
+          </div>
+        </div>
+
+        {promotions.length === 0 ? (
+          <p className="mt-4 text-sm text-muted">
+            No venue promotion requests yet. Partners can submit banner &amp; boost campaigns from{" "}
+            <code className="rounded bg-stone-100 px-1.5 py-0.5 text-xs">/owner/promotions</code>.
+          </p>
+        ) : (
+          <div className="mt-4 divide-y divide-line">
+            {promotions.map((p) => (
+              <div
+                key={p.id}
+                className="py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+              >
+                <div className="flex items-start gap-3.5">
+                  <div className="relative h-16 w-28 shrink-0 overflow-hidden rounded-lg bg-zinc-900 border border-line">
+                    <Image
+                      src={p.imageUrl}
+                      alt={p.headline}
+                      fill
+                      sizes="112px"
+                      className="object-cover"
+                    />
+                  </div>
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-bold text-sm text-ink">{p.headline}</h3>
+                      <Badge tone={p.status === "APPROVED" ? "ok" : p.status === "REJECTED" ? "hot" : "warn"}>
+                        {p.status.replaceAll("_", " ")}
+                      </Badge>
+                      <span className="rounded bg-orange-50 border border-orange-200 px-2 py-0.5 text-[10px] font-bold text-[#FF6A00]">
+                        {p.placement.replaceAll("_", " ")}
+                      </span>
+                    </div>
+                    <p className="text-xs text-muted mt-1">
+                      Venue: <span className="text-ink font-semibold">{p.venue.name}</span> ({p.venue.locality}) ·
+                      Partner: {p.venue.owner.name} ({p.venue.owner.email})
+                    </p>
+                    <p className="text-xs text-stone-700 mt-0.5">
+                      {p.billingMode === "COMMISSION_BOOST" ? (
+                        <span className="font-semibold text-emerald-700">
+                          ₹0 Upfront (+{p.extraCommissionPct}% commission)
+                        </span>
+                      ) : (
+                        <span className="font-bold text-[#FF6A00]">
+                          {formatInrFromPaise(p.pricePaise)} Prepaid
+                        </span>
+                      )}
+                      {" · "}
+                      {p.durationDays} days ({new Date(p.startsAt).toLocaleDateString("en-IN")} –{" "}
+                      {new Date(p.endsAt).toLocaleDateString("en-IN")})
+                      {p.paymentRef ? ` · UTR/Ref: ${p.paymentRef}` : ""}
+                      {" · "}
+                      <span className="inline-flex items-center gap-1 font-medium text-ink">
+                        <MousePointerClick className="h-3 w-3 text-[#FF6A00]" />
+                        {p.clicks} clicks
+                      </span>
+                    </p>
+                  </div>
+                </div>
+
+                <AdminPromotionActions
+                  promotionId={p.id}
+                  status={p.status}
+                  venueName={p.venue.name}
+                />
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Pending Venue Verification Queue */}

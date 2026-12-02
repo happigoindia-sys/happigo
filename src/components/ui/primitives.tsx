@@ -11,7 +11,7 @@ export function Button({
 }) {
   const styles = {
     primary:
-      "bg-gradient-to-r from-rose-600 via-rose-500 to-red-600 text-white font-semibold shadow-sm shadow-rose-600/25 hover:brightness-105 active:scale-[0.98] transition border border-rose-500/30",
+      "bg-[#FF6A00] hover:bg-[#E65100] text-white font-semibold shadow-sm shadow-[#FF6A00]/25 hover:brightness-105 active:scale-[0.98] transition border border-[#FF6A00]/30",
     secondary:
       "bg-slate-900 text-white font-medium hover:bg-slate-800 active:scale-[0.98] transition shadow-sm",
     outline:
@@ -43,7 +43,7 @@ export function Input({ className, ...props }: React.InputHTMLAttributes<HTMLInp
   return (
     <input
       className={cn(
-        "h-11 w-full rounded-2xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10",
+        "h-11 w-full rounded-2xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-[#FF6A00] focus:ring-4 focus:ring-[#FF6A00]/15",
         className,
       )}
       {...props}
@@ -55,7 +55,7 @@ export function Textarea({ className, ...props }: React.TextareaHTMLAttributes<H
   return (
     <textarea
       className={cn(
-        "min-h-28 w-full rounded-2xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10",
+        "min-h-28 w-full rounded-2xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-[#FF6A00] focus:ring-4 focus:ring-[#FF6A00]/15",
         className,
       )}
       {...props}
@@ -67,7 +67,7 @@ export function Select({ className, ...props }: React.SelectHTMLAttributes<HTMLS
   return (
     <select
       className={cn(
-        "h-11 w-full rounded-2xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 outline-none transition focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10",
+        "h-11 w-full rounded-2xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 outline-none transition focus:border-[#FF6A00] focus:ring-4 focus:ring-[#FF6A00]/15",
         className,
       )}
       {...props}
@@ -103,8 +103,8 @@ export function Badge({
     neutral: "bg-slate-100 text-slate-700 border-slate-200",
     ok: "bg-emerald-50 text-emerald-700 border-emerald-200/60 font-semibold",
     warn: "bg-amber-50 text-amber-800 border-amber-200/60 font-semibold",
-    accent: "bg-rose-50 text-rose-700 border-rose-200/70 font-semibold",
-    hot: "bg-gradient-to-r from-rose-500 to-red-600 text-white font-bold shadow-xs",
+    accent: "bg-[#FFF3E0] text-[#FF6A00] border-orange-200/70 font-semibold",
+    hot: "bg-gradient-to-r from-[#FF6A00] to-[#FFA726] text-white font-bold shadow-xs",
   };
   return (
     <span

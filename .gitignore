@@ -39,3 +39,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local scratch & unused template extracts
+/scratch/
+scratch_*.js
+/shader-button-src/
+/public/template/
+/src/app/ugcreate.css
+

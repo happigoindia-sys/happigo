@@ -10,6 +10,7 @@ const schema = z.object({
   email: z.string().email(),
   password: z.string().min(1),
   remember: z.boolean().optional(),
+  portal: z.enum(["customer", "owner", "admin"]).optional(),
 });
 
 export async function POST(req: Request) {
@@ -24,6 +25,25 @@ export async function POST(req: Request) {
       throw new AppError(ErrorCode.UNAUTHORIZED, 401);
     }
     if (user.status !== "ACTIVE") throw new AppError(ErrorCode.FORBIDDEN, 403);
+
+    // Strict Role-to-Portal enforcement
+    if (body.portal === "customer") {
+      if (user.role === "PLATFORM_ADMIN") {
+        throw new Error("Admin accounts must use the dedicated Admin Portal.");
+      }
+      if (user.role === "VENUE_OWNER" || user.role === "VENUE_STAFF") {
+        throw new Error("Venue Partners must sign in through the Partner Portal.");
+      }
+    } else if (body.portal === "owner") {
+      if (user.role !== "VENUE_OWNER" && user.role !== "VENUE_STAFF") {
+        throw new Error("Access denied. This portal is strictly for registered venue owners.");
+      }
+    } else if (body.portal === "admin") {
+      if (user.role !== "PLATFORM_ADMIN") {
+        throw new Error("Access denied. Administrative privileges required.");
+      }
+    }
+
     await createSession({
       userId: user.id,
       userAgent: req.headers.get("user-agent"),

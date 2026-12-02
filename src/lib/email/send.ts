@@ -68,12 +68,16 @@ export async function sendEmail(input: {
 }
 
 export function brandedHtml(title: string, paragraphs: string[]) {
-  return `<!doctype html><html><body style="margin:0;background:#f6f3ee;font-family:Manrope,Arial,sans-serif;color:#1c1917">
+  return `<!doctype html><html><body style="margin:0;background:#FFF9F0;font-family:'Plus Jakarta Sans',Arial,sans-serif;color:#1A1A1A">
   <table width="100%" cellpadding="0" cellspacing="0"><tr><td style="padding:32px 16px">
-  <table width="600" align="center" style="background:#fff;border:1px solid #e7e0d6;border-radius:16px;padding:32px">
+  <table width="600" align="center" style="background:#ffffff;border:1px solid #FFE4C8;border-radius:20px;padding:36px;box-shadow:0 10px 30px rgba(255,106,0,0.08)">
   <tr><td>
-  <p style="letter-spacing:.18em;text-transform:uppercase;font-size:11px;color:#9a3412;margin:0 0 12px">Party Venue</p>
-  <h1 style="font-size:24px;margin:0 0 16px">${title}</h1>
-  ${paragraphs.map((p) => `<p style="line-height:1.6;margin:0 0 12px">${p}</p>`).join("")}
+  <div style="margin-bottom:20px">
+    <span style="display:inline-block;background:#FFF3E0;color:#FF6A00;font-size:11px;font-weight:800;letter-spacing:.15em;text-transform:uppercase;padding:4px 12px;border-radius:20px;border:1px solid #FFD0A8">Happigo · Find It. Book It. Go.</span>
+  </div>
+  <h1 style="font-size:24px;font-weight:800;color:#1A1A1A;margin:0 0 16px;letter-spacing:-0.02em">${title}</h1>
+  ${paragraphs.map((p) => `<p style="line-height:1.65;font-size:14px;color:#4A4A4A;margin:0 0 14px">${p}</p>`).join("")}
+  <hr style="border:none;border-top:1px solid #F0EAE1;margin:28px 0 20px" />
+  <p style="font-size:11px;color:#94A3B8;margin:0;text-align:center">Vijayawada's Premier Celebration Platform · support@happigo.in</p>
   </td></tr></table></td></tr></table></body></html>`;
 }

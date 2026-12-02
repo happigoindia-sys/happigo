@@ -104,7 +104,7 @@ export async function POST(req: Request) {
       title: `Venue ${body.status.toLowerCase().replace("_", " ")}`,
       body: `${venue.name} is now ${body.status}.`,
       html: brandedHtml(`Venue ${body.status}`, [
-        `${venue.name} was updated by Party Venue operations.`,
+        `${venue.name} was updated by Happigo operations.`,
         body.reason ?? "",
       ]),
     });

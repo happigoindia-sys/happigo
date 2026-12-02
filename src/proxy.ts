@@ -25,6 +25,7 @@ export function proxy(request: NextRequest) {
   }
 
   const isLocalhost = host === "localhost" || host === "127.0.0.1";
+  const isVercelPreview = host.endsWith(".vercel.app");
   const isAdminSubdomain = host.startsWith("admin.");
   const isVenueSubdomain = host.startsWith("venue.");
 
@@ -48,8 +49,9 @@ export function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // 3. Production customer domain -> keep strictly customer-only by redirecting /admin & /owner to subdomains
-  if (!isLocalhost && host) {
+  // 3. Custom production domain (e.g. happigo.in) -> keep customer-only & redirect /admin, /owner to subdomains
+  //    On localhost and *.vercel.app test domains, direct /admin & /owner routes stay accessible for testing.
+  if (!isLocalhost && !isVercelPreview && host) {
     const rootDomain = host.replace(/^www\./, "");
     if (pathname === "/admin" || pathname.startsWith("/admin/")) {
       const stripped = pathname.replace(/^\/admin/, "") || "/";

@@ -78,7 +78,13 @@ export async function POST(req: Request) {
 
     await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
 
-    const payload = { id: user.id, role: user.role, name: user.name, email: user.email };
+    const payload = {
+      id: user.id,
+      role: user.role,
+      name: user.name,
+      email: user.email,
+      mustChangePassword: user.mustChangePassword,
+    };
     return NextResponse.json({ ok: true, ...payload, data: payload }, { status: 200 });
   } catch (error) {
     return jsonError(error);

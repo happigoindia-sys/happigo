@@ -24,7 +24,7 @@ async function hours(db: PrismaClient, spaceId: string) {
 }
 
 async function main() {
-  const adminEmail = process.env.ADMIN_EMAIL ?? "admin@demo.partyvenue.in";
+  const adminEmail = process.env.ADMIN_EMAIL ?? "happigo.india@gmail.com";
   const ownerEmail = process.env.OWNER_EMAIL ?? "owner@demo.partyvenue.in";
   const staffEmail = process.env.STAFF_EMAIL ?? "staff@demo.partyvenue.in";
   const customerEmail = process.env.CUSTOMER_EMAIL ?? "customer@demo.partyvenue.in";
@@ -35,9 +35,10 @@ async function main() {
       update: {},
       create: {
         email: adminEmail,
-        name: "Demo Admin",
+        name: "Happigo Admin",
         role: "PLATFORM_ADMIN",
         passwordHash: await hashPassword(process.env.ADMIN_PASSWORD ?? "DemoAdmin!234"),
+        mustChangePassword: true,
         emailVerified: new Date(),
       },
     }),

@@ -41,7 +41,11 @@ export default function AdminLoginPage() {
         return;
       }
       const user = data.data ?? data;
-      toast(`Welcome back, ${user.name || "Admin"}!`);
+      if (user.mustChangePassword) {
+        toast("First login detected — verify Email OTP and set your new password.");
+      } else {
+        toast(`Welcome back, ${user.name || "Happigo Admin"}!`);
+      }
       router.push("/admin");
       router.refresh();
     } catch (err: any) {
@@ -114,7 +118,7 @@ export default function AdminLoginPage() {
               </label>
               <Input
                 type="email"
-                placeholder="admin@demo.partyvenue.in"
+                placeholder="happigo.india@gmail.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="mt-1.5"

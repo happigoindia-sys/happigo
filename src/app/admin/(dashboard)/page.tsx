@@ -11,6 +11,9 @@ export default async function AdminDashboardPage() {
   if (!user || user.role !== "PLATFORM_ADMIN") {
     redirect("/admin/login");
   }
+  if (user.mustChangePassword) {
+    return null;
+  }
 
   const [stats, venues, promotions, bookings, users, tickets, auditLogs] = await Promise.all([
     adminOverview(),

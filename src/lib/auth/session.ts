@@ -71,6 +71,7 @@ export type AuthUser = {
   name: string;
   role: UserRole;
   status: string;
+  mustChangePassword: boolean;
 };
 
 export async function getCurrentUser(): Promise<AuthUser | null> {
@@ -96,6 +97,7 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
       name: session.user.name,
       role: session.user.role,
       status: session.user.status,
+      mustChangePassword: session.user.mustChangePassword,
     };
   } catch {
     return null;
@@ -108,8 +110,15 @@ export async function requireUser() {
   return user;
 }
 
-export async function requireRole(roles: UserRole[]) {
+export async function requireRole(roles: UserRole[], opts?: { allowPasswordChange?: boolean }) {
   const user = await requireUser();
   if (!roles.includes(user.role)) throw new AppError(ErrorCode.FORBIDDEN, 403);
+  if (user.role === "PLATFORM_ADMIN" && user.mustChangePassword && !opts?.allowPasswordChange) {
+    throw new AppError(
+      ErrorCode.FORBIDDEN,
+      403,
+      "Please complete first-time OTP verification and set a new password before performing admin actions."
+    );
+  }
   return user;
 }

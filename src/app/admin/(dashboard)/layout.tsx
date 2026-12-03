@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { SignOutButton } from "@/components/auth/sign-out-button";
+import { AdminPasswordSetup, AdminSecurityButton } from "./admin-password-setup";
 
 export default async function AdminDashboardLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
@@ -42,12 +43,21 @@ export default async function AdminDashboardLayout({ children }: { children: Rea
             <span className="hidden md:inline text-xs font-medium text-zinc-600 border-l border-zinc-200 pl-3">
               {user.name}
             </span>
+            {!user.mustChangePassword && (
+              <AdminSecurityButton email={user.email} name={user.name} />
+            )}
             <SignOutButton />
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">{children}</main>
+      <main className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
+        {user.mustChangePassword ? (
+          <AdminPasswordSetup email={user.email} name={user.name} forced />
+        ) : (
+          children
+        )}
+      </main>
     </div>
   );
 }

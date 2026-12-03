@@ -453,7 +453,18 @@ export function SiteFooter() {
       {/* 5. Bottom Copyright Row (extra right/bottom space clear of floating WhatsApp pill) */}
       <div className="bg-[#FAFAFA] border-t border-black/5">
         <div className="mx-auto max-w-7xl px-4 py-6 pb-20 sm:pb-8 sm:pr-48 lg:pr-56 flex flex-col sm:flex-row items-center justify-between text-xs text-zinc-500 gap-3">
-          <p>© {new Date().getFullYear()} Happigo Technologies Pvt. Ltd. All rights reserved.</p>
+          <p>
+            © {new Date().getFullYear()} Happigo · A product of{" "}
+            <a
+              href="https://uxitech.in"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-bold text-[#111111] hover:text-[#FF6A00] underline decoration-zinc-300 hover:decoration-[#FF6A00] underline-offset-2 transition"
+            >
+              Uxitech
+            </a>
+            . All rights reserved.
+          </p>
           <p className="text-zinc-600 font-medium">
             Find It. Book It. Go. · Live in Vijayawada, Andhra Pradesh
           </p>

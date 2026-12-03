@@ -2,68 +2,114 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Button, Input } from "@/components/ui/primitives";
+import { Input } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/toast";
-import { Building2, Lock, Mail, ShieldCheck } from "lucide-react";
-import { BrandMark } from "@/components/layout/brand-logo";
+import { LiquidMetalButton } from "@/components/ui/liquid-metal-button";
+import { Building2, Lock, Mail, Eye, EyeOff, AlertCircle, ArrowLeft } from "lucide-react";
 
 export default function OwnerLoginPage() {
   const router = useRouter();
   const toast = useToast();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(true);
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setErrorMsg(null);
     try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password, remember, portal: "owner" }),
+        body: JSON.stringify({
+          email: email.trim(),
+          password,
+          remember,
+          portal: "owner",
+        }),
       });
       const data = await res.json();
-      if (!res.ok || !data.ok) {
-        throw new Error(data.message || data.error?.message || "Invalid owner credentials");
+      if (!res.ok) {
+        const msg = data.error?.message || data.message || "Invalid email or password.";
+        setErrorMsg(msg);
+        toast(msg);
+        return;
       }
-      toast(`Welcome, Partner ${data.name || ""}!`);
+      const user = data.data ?? data;
+      toast(`Welcome, ${user.name || "Partner"}!`);
       router.push("/owner");
       router.refresh();
     } catch (err: any) {
-      toast(err.message || "Partner login failed");
+      const msg = err.message || "Partner login failed.";
+      setErrorMsg(msg);
+      toast(msg);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-slate-900 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-        <div className="inline-flex items-center justify-center">
-          <BrandMark size={48} />
-        </div>
-        <h1 className="mt-4 text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-          Venue Partner Portal
-        </h1>
-        <p className="mt-2 text-xs text-slate-400">
-          Sign in to manage your spaces, slots, calendar, and payouts
-        </p>
-      </div>
-
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4">
-        <div className="rounded-3xl border border-slate-800 bg-slate-950/90 p-8 shadow-2xl backdrop-blur-md">
-          <div className="flex items-center gap-2 rounded-xl bg-slate-900/80 p-3 text-xs text-slate-400 border border-slate-800 mb-6">
-            <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0" />
-            <span>Dedicated portal for registered Happigo hosts &amp; managers.</span>
+    <div className="min-h-screen bg-[#F5F5F5] text-[#222222] flex flex-col">
+      {/* Main Website Matching White Header */}
+      <header className="w-full bg-white shadow-[0_1px_4px_rgba(0,0,0,0.06)]">
+        <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-4 sm:px-6">
+          <div className="flex items-center gap-3">
+            <Image
+              src="/brand/happigo-logo-clean.png"
+              alt="Happigo"
+              width={136}
+              height={33}
+              style={{ width: "auto" }}
+              className="h-8 sm:h-9 object-contain"
+              priority
+            />
+            <span className="rounded bg-orange-100 border border-orange-200 px-2.5 py-0.5 text-[11px] font-bold text-[#FF6A00] uppercase tracking-wider">
+              Venue Partner
+            </span>
           </div>
 
-          <form onSubmit={handleLogin} className="space-y-4">
+          <a
+            href="https://happigo.in"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-600 hover:text-[#FF6A00] transition"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Back to Happigo.in</span>
+          </a>
+        </div>
+      </header>
+
+      <main className="flex-1 flex items-center justify-center px-4 py-12">
+        <div className="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-7 sm:p-9 shadow-sm">
+          <div className="text-center">
+            <div className="mx-auto inline-flex items-center gap-1.5 rounded-full bg-orange-50 border border-orange-200/80 px-3 py-1 text-[11px] font-bold text-[#FF6A00]">
+              <Building2 className="h-3.5 w-3.5" />
+              <span>Venue Partner Portal</span>
+            </div>
+            <h1 className="mt-3 text-2xl font-bold text-[#222222] tracking-tight">
+              Partner Sign In
+            </h1>
+            <p className="mt-1 text-xs text-zinc-500">
+              Manage your celebration spaces, live slots, bookings &amp; homepage banners
+            </p>
+          </div>
+
+          {errorMsg && (
+            <div className="mt-5 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+              <span>{errorMsg}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleLogin} className="mt-6 space-y-4">
             <div>
-              <label className="flex items-center gap-1.5 text-xs font-bold text-slate-300">
-                <Mail className="h-3.5 w-3.5 text-slate-500" />
+              <label className="flex items-center gap-1.5 text-xs font-bold text-zinc-700">
+                <Mail className="h-3.5 w-3.5 text-zinc-400" />
                 Partner Email
               </label>
               <Input
@@ -71,60 +117,69 @@ export default function OwnerLoginPage() {
                 placeholder="partner@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="mt-1.5 bg-slate-900/90 border-slate-800 text-white placeholder:text-slate-500 focus:border-rose-500"
+                className="mt-1.5"
                 required
                 autoComplete="email"
               />
             </div>
 
             <div>
-              <div className="flex items-center justify-between">
-                <label className="flex items-center gap-1.5 text-xs font-bold text-slate-300">
-                  <Lock className="h-3.5 w-3.5 text-slate-500" />
-                  Password
-                </label>
+              <label className="flex items-center gap-1.5 text-xs font-bold text-zinc-700">
+                <Lock className="h-3.5 w-3.5 text-zinc-400" />
+                Password
+              </label>
+              <div className="relative mt-1.5">
+                <Input
+                  type={showPassword ? "text" : "password"}
+                  placeholder="Enter your password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="pr-10"
+                  required
+                  autoComplete="current-password"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700 cursor-pointer"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
               </div>
-              <Input
-                type="password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="mt-1.5 bg-slate-900/90 border-slate-800 text-white placeholder:text-slate-500 focus:border-[#FF6A00]"
-                required
-                autoComplete="current-password"
-              />
             </div>
 
             <div className="flex items-center gap-2 pt-1">
               <input
                 type="checkbox"
-                id="remember"
+                id="remember-partner"
                 checked={remember}
                 onChange={(e) => setRemember(e.target.checked)}
-                className="rounded accent-[#FF6A00] bg-slate-800"
+                className="rounded accent-[#FF6A00]"
               />
-              <label htmlFor="remember" className="text-xs text-slate-400 cursor-pointer">
+              <label htmlFor="remember-partner" className="text-xs text-zinc-600 cursor-pointer">
                 Keep me signed in
               </label>
             </div>
 
-            <Button
-              type="submit"
-              disabled={loading}
-              className="w-full font-bold shadow-lg shadow-[#FF6A00]/30 py-3 mt-2"
-            >
-              {loading ? "Authenticating..." : "Access Partner Portal"}
-            </Button>
+            <div className="pt-2 flex justify-center">
+              <LiquidMetalButton
+                type="submit"
+                disabled={loading}
+                size="lg"
+                label={loading ? "Signing in..." : "Access Partner Portal"}
+              />
+            </div>
           </form>
 
-          <div className="mt-6 border-t border-slate-800/80 pt-4 text-center text-xs text-slate-500">
-            <span>Want to list your celebration space? </span>
-            <Link href="/owner/onboarding" className="font-bold text-[#FFA726] hover:underline">
-              Register Venue
+          <div className="mt-6 border-t border-zinc-100 pt-4 text-center text-xs text-zinc-500">
+            Want to list your venue on Happigo?{" "}
+            <Link href="/owner/onboarding" className="font-bold text-[#FF6A00] hover:underline">
+              List Your Space
             </Link>
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

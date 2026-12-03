@@ -1,7 +1,9 @@
 import Link from "next/link";
+import Image from "next/image";
 import { getCurrentUser } from "@/lib/auth/session";
 import { redirect } from "next/navigation";
-import { Shield, ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import { SignOutButton } from "@/components/auth/sign-out-button";
 
 export default async function AdminDashboardLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
@@ -10,25 +12,37 @@ export default async function AdminDashboardLayout({ children }: { children: Rea
   }
 
   return (
-    <div className="min-h-screen bg-stone-100/70">
-      <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur">
+    <div className="min-h-screen bg-[#F5F5F5] text-[#222222]">
+      <header className="sticky top-0 z-30 border-b border-zinc-200/80 bg-white shadow-[0_1px_4px_rgba(0,0,0,0.06)]">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
-          <div className="flex items-center gap-4">
-            <Link href="/admin" className="flex items-center gap-2">
-              <span className="flex items-center gap-1 rounded-lg bg-red-700 px-2.5 py-1 text-xs font-semibold text-white">
-                <Shield className="h-3.5 w-3.5" /> Platform Admin
+          <div className="flex items-center gap-3">
+            <Link href="/admin" className="flex items-center gap-3">
+              <Image
+                src="/brand/happigo-logo-clean.png"
+                alt="Happigo"
+                width={136}
+                height={33}
+                style={{ width: "auto" }}
+                className="h-8 object-contain"
+                priority
+              />
+              <span className="rounded bg-orange-100 border border-orange-200 px-2.5 py-0.5 text-[11px] font-bold text-[#FF6A00] uppercase tracking-wider">
+                Admin
               </span>
-              <span className="font-semibold text-ink text-sm sm:text-base">Happigo Admin</span>
             </Link>
           </div>
 
-          <div className="flex items-center gap-4">
-            <Link href="/" className="inline-flex items-center gap-1 text-xs text-muted hover:text-ink">
+          <div className="flex items-center gap-3 sm:gap-4">
+            <a
+              href="https://happigo.in"
+              className="hidden sm:inline-flex items-center gap-1 text-xs font-medium text-zinc-600 hover:text-[#FF6A00] transition"
+            >
               <ArrowLeft className="h-3.5 w-3.5" /> Marketplace
-            </Link>
-            <span className="text-xs font-medium text-stone-600 border-l border-line pl-3">
-              {user.name} ({user.email})
+            </a>
+            <span className="hidden md:inline text-xs font-medium text-zinc-600 border-l border-zinc-200 pl-3">
+              {user.name}
             </span>
+            <SignOutButton />
           </div>
         </div>
       </header>

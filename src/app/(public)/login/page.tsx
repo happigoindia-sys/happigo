@@ -100,10 +100,11 @@ export default function CustomerLoginPage() {
         body: JSON.stringify({ email, password, remember, portal: "customer" }),
       });
       const data = await res.json();
-      if (!res.ok || !data.ok) {
-        throw new Error(data.message || data.error?.message || "Invalid email or password");
+      if (!res.ok) {
+        throw new Error(data.error?.message || data.message || "Invalid email or password");
       }
-      toast(`Welcome back, ${data.name || ""}!`);
+      const user = data.data ?? data;
+      toast(`Welcome back, ${user.name || ""}!`);
       router.push("/account");
       router.refresh();
     } catch (err: any) {

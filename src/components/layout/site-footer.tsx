@@ -258,13 +258,13 @@ export function SiteFooter() {
               </a>
 
               <a
-                href="mailto:support@happigo.in"
+                href="mailto:happigo.india@gmail.com"
                 className="inline-flex items-center gap-2.5 font-bold text-[#111111] hover:text-[#FF6A00] transition"
               >
                 <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-orange-50 text-[#FF6A00]">
                   <Mail className="h-3.5 w-3.5" />
                 </div>
-                <span>support@happigo.in</span>
+                <span>happigo.india@gmail.com</span>
               </a>
 
               <div className="inline-flex items-center gap-2.5 font-medium text-zinc-500">

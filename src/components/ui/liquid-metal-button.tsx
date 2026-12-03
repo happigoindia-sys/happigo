@@ -11,6 +11,8 @@ interface LiquidMetalButtonProps {
   onClick?: () => void
   viewMode?: "text" | "icon"
   size?: "default" | "sm" | "lg"
+  type?: "button" | "submit" | "reset"
+  disabled?: boolean
   className?: string
 }
 
@@ -20,6 +22,8 @@ export function LiquidMetalButton({
   onClick,
   viewMode = "text",
   size = "default",
+  type = "button",
+  disabled = false,
   className = "",
 }: LiquidMetalButtonProps) {
   const [isHovered, setIsHovered] = useState(false)
@@ -381,6 +385,8 @@ export function LiquidMetalButton({
             </Link>
           ) : (
             <button
+              type={type}
+              disabled={disabled}
               ref={buttonRef as any}
               onClick={handleClick}
               onMouseEnter={handleMouseEnter}
@@ -395,7 +401,7 @@ export function LiquidMetalButton({
                 height: `${dimensions.height}px`,
                 background: "transparent",
                 border: "none",
-                cursor: "pointer",
+                cursor: disabled ? "not-allowed" : "pointer",
                 outline: "none",
                 zIndex: 40,
                 transformStyle: "preserve-3d",

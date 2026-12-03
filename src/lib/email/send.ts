@@ -78,6 +78,6 @@ export function brandedHtml(title: string, paragraphs: string[]) {
   <h1 style="font-size:24px;font-weight:800;color:#1A1A1A;margin:0 0 16px;letter-spacing:-0.02em">${title}</h1>
   ${paragraphs.map((p) => `<p style="line-height:1.65;font-size:14px;color:#4A4A4A;margin:0 0 14px">${p}</p>`).join("")}
   <hr style="border:none;border-top:1px solid #F0EAE1;margin:28px 0 20px" />
-  <p style="font-size:11px;color:#94A3B8;margin:0;text-align:center">Vijayawada's Premier Celebration Platform · support@happigo.in</p>
+  <p style="font-size:11px;color:#94A3B8;margin:0;text-align:center">Vijayawada's Premier Celebration Platform · happigo.india@gmail.com</p>
   </td></tr></table></td></tr></table></body></html>`;
 }

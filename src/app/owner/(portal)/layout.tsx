@@ -1,7 +1,9 @@
 import Link from "next/link";
+import Image from "next/image";
 import { getCurrentUser } from "@/lib/auth/session";
 import { redirect } from "next/navigation";
 import { LayoutDashboard, ArrowLeft, Megaphone } from "lucide-react";
+import { SignOutButton } from "@/components/auth/sign-out-button";
 
 export default async function OwnerPortalLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
@@ -10,17 +12,27 @@ export default async function OwnerPortalLayout({ children }: { children: React.
   }
 
   return (
-    <div className="min-h-screen bg-stone-100/60">
-      <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur">
+    <div className="min-h-screen bg-[#F5F5F5] text-[#222222]">
+      <header className="sticky top-0 z-30 border-b border-zinc-200/80 bg-white shadow-[0_1px_4px_rgba(0,0,0,0.06)]">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-6">
-            <Link href="/owner" className="flex items-center gap-2">
-              <span className="rounded-lg bg-ink px-2.5 py-1 text-xs font-semibold text-white">Owner Portal</span>
-              <span className="font-semibold text-ink text-sm sm:text-base">Happigo Partner</span>
+            <Link href="/owner" className="flex items-center gap-3">
+              <Image
+                src="/brand/happigo-logo-clean.png"
+                alt="Happigo"
+                width={136}
+                height={33}
+                style={{ width: "auto" }}
+                className="h-8 object-contain"
+                priority
+              />
+              <span className="rounded bg-orange-100 border border-orange-200 px-2.5 py-0.5 text-[11px] font-bold text-[#FF6A00] uppercase tracking-wider">
+                Partner
+              </span>
             </Link>
 
-            <nav className="hidden items-center gap-5 text-xs font-medium text-muted md:flex">
-              <Link href="/owner" className="flex items-center gap-1.5 hover:text-accent text-ink">
+            <nav className="hidden items-center gap-5 text-xs font-medium text-zinc-600 md:flex">
+              <Link href="/owner" className="flex items-center gap-1.5 hover:text-[#FF6A00] text-[#222222]">
                 <LayoutDashboard className="h-4 w-4" /> Overview
               </Link>
               <Link
@@ -33,12 +45,16 @@ export default async function OwnerPortalLayout({ children }: { children: React.
           </div>
 
           <div className="flex items-center gap-3">
-            <Link href="/" className="inline-flex items-center gap-1 text-xs text-muted hover:text-ink">
+            <a
+              href="https://happigo.in"
+              className="hidden sm:inline-flex items-center gap-1 text-xs font-medium text-zinc-600 hover:text-[#FF6A00] transition"
+            >
               <ArrowLeft className="h-3.5 w-3.5" /> Marketplace
-            </Link>
-            <span className="text-xs font-medium text-stone-600 border-l border-line pl-3">
+            </a>
+            <span className="hidden md:inline text-xs font-medium text-zinc-600 border-l border-zinc-200 pl-3">
               {user.name}
             </span>
+            <SignOutButton />
           </div>
         </div>
       </header>

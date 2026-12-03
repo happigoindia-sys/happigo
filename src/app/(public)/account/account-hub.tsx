@@ -930,7 +930,7 @@ export function AccountHub({
               <Phone className="h-5 w-5 text-[#FF6A00] mb-2" />
               <p className="font-bold text-[#222222]">24x7 Vijayawada Desk</p>
               <p className="text-zinc-500 mt-1">
-                Reach our local team anytime on WhatsApp (+91 88856 40260) or support@happigo.in.
+                Reach our local team anytime on WhatsApp (+91 88856 40260) or happigo.india@gmail.com.
               </p>
             </div>
           </div>

@@ -3,20 +3,24 @@
 import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import {
   Search,
   ChevronDown,
+  ChevronRight,
   Menu,
   X,
   MapPin,
-  Film,
-  Building2,
-  Moon,
-  PartyPopper,
+  Bell,
+  ShoppingBag,
   Heart,
-  Phone,
+  Ticket,
+  CreditCard,
+  MessageSquare,
+  Settings,
+  Gift,
+  HeartHandshake,
   User,
-  LogIn,
 } from "lucide-react";
 
 const VIJAYAWADA_HUBS = [
@@ -30,8 +34,15 @@ const VIJAYAWADA_HUBS = [
   "All Vijayawada",
 ];
 
+export interface HeaderUserSummary {
+  name: string;
+  email: string;
+  imageUrl?: string | null;
+  unreadNotifications?: number;
+}
+
 interface HeaderControlsProps {
-  isLoggedIn: boolean;
+  user: HeaderUserSummary | null;
 }
 
 export function HeaderSearchBar() {
@@ -62,12 +73,15 @@ export function HeaderSearchBar() {
   );
 }
 
-export function HeaderRightActions({ isLoggedIn }: HeaderControlsProps) {
+export function HeaderRightActions({ user }: HeaderControlsProps) {
   const [hub, setHub] = useState("Benz Circle, Vijayawada");
   const [hubOpen, setHubOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
+
+  const firstName = user?.name?.trim().split(/\s+/)[0] || "Guest";
 
   useEffect(() => {
     const onClickOutside = (e: MouseEvent) => {
@@ -77,6 +91,14 @@ export function HeaderRightActions({ isLoggedIn }: HeaderControlsProps) {
     };
     document.addEventListener("mousedown", onClickOutside);
     return () => document.removeEventListener("mousedown", onClickOutside);
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setDrawerOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
   const selectHub = (selected: string) => {
@@ -90,9 +112,90 @@ export function HeaderRightActions({ isLoggedIn }: HeaderControlsProps) {
     }
   };
 
+  const handleSignOut = async () => {
+    setSigningOut(true);
+    try {
+      await fetch("/api/auth/logout", {
+        method: "POST",
+        headers: { Accept: "application/json" },
+      });
+      setDrawerOpen(false);
+      router.push("/");
+      router.refresh();
+    } catch {
+      window.location.href = "/";
+    } finally {
+      setSigningOut(false);
+    }
+  };
+
+  const drawerItems = [
+    {
+      label: "Notifications",
+      subtitle: "",
+      href: "/account?tab=notifications",
+      icon: Bell,
+      badge:
+        user && (user.unreadNotifications ?? 0) > 0
+          ? `${user.unreadNotifications} New`
+          : undefined,
+      badgeStyle: "bg-[#FF6A00] text-white",
+    },
+    {
+      label: "Your Bookings",
+      subtitle: "View all your bookings & purchases",
+      href: "/account?tab=bookings",
+      icon: ShoppingBag,
+    },
+    {
+      label: "Your Wishlist",
+      subtitle: "Saved private theatres & celebration spaces",
+      href: "/account?tab=wishlist",
+      icon: Heart,
+    },
+    {
+      label: "Celebration Passes",
+      subtitle: "Active WhatsApp passes & entry codes",
+      href: "/account?tab=passes",
+      icon: Ticket,
+    },
+    {
+      label: "Happigo Offers",
+      subtitle: "View promo codes, cashback & festive deals",
+      href: "/account?tab=offers",
+      icon: CreditCard,
+    },
+    {
+      label: "Help & Support",
+      subtitle: "View commonly asked queries and Chat",
+      href: "/account?tab=support",
+      icon: MessageSquare,
+    },
+    {
+      label: "Accounts & Settings",
+      subtitle: "Location, Profile, Verification & More",
+      href: "/account?tab=settings",
+      icon: Settings,
+    },
+    {
+      label: "Rewards",
+      subtitle: "View your rewards & unlock new ones",
+      href: "/account?tab=rewards",
+      icon: Gift,
+      badge: "3 Unopened",
+      badgeStyle: "bg-amber-400 text-[#222222]",
+    },
+    {
+      label: "Happigo Care",
+      subtitle: "24x7 Vijayawada celebration concierge",
+      href: "/account?tab=care",
+      icon: HeartHandshake,
+    },
+  ];
+
   return (
     <div className="flex items-center gap-3 sm:gap-5 shrink-0">
-      {/* Location Dropdown (matching BookMyShow city selector) */}
+      {/* Location Dropdown */}
       <div className="relative hidden md:block" ref={dropdownRef}>
         <button
           type="button"
@@ -125,140 +228,201 @@ export function HeaderRightActions({ isLoggedIn }: HeaderControlsProps) {
         )}
       </div>
 
-      {/* Sign in / Account CTA button (BookMyShow compact rounded-4px style in Happigo Orange) */}
-      {isLoggedIn ? (
-        <Link
-          href="/account"
-          className="inline-flex items-center gap-1.5 rounded-[4px] bg-[#FF6A00] hover:bg-[#E65100] px-4 py-1.5 text-[12px] font-medium text-white transition"
+      {/* Logged-in BookMyShow-style "Hi, FirstName" trigger OR orange "Sign in" button */}
+      {user ? (
+        <button
+          type="button"
+          onClick={() => setDrawerOpen(true)}
+          className="inline-flex items-center gap-2 rounded-full py-1 pl-1 pr-2.5 hover:bg-zinc-100 transition cursor-pointer"
+          aria-label="Open customer account menu"
         >
-          <User className="h-3.5 w-3.5" />
-          <span>Account</span>
-        </Link>
+          {user.imageUrl ? (
+            <div className="relative h-7 w-7 overflow-hidden rounded-full border border-zinc-200">
+              <Image
+                src={user.imageUrl}
+                alt={user.name}
+                fill
+                sizes="28px"
+                className="object-cover"
+              />
+            </div>
+          ) : (
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-zinc-200 text-zinc-600">
+              <User className="h-4 w-4" />
+            </span>
+          )}
+          <span className="text-[13px] font-medium text-[#333333] max-w-[110px] truncate">
+            Hi, {firstName}
+          </span>
+        </button>
       ) : (
-        <Link
-          href="/login"
-          className="inline-flex items-center justify-center rounded-[4px] bg-[#FF6A00] hover:bg-[#E65100] px-4 py-1.5 text-[12px] font-medium text-white transition whitespace-nowrap"
-        >
-          Sign in
-        </Link>
+        <>
+          <Link
+            href="/login"
+            className="inline-flex items-center justify-center rounded-[4px] bg-[#FF6A00] hover:bg-[#E65100] px-4 py-1.5 text-[12px] font-medium text-white transition whitespace-nowrap"
+          >
+            Sign in
+          </Link>
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            aria-label="Open menu"
+            className="p-1 text-[#333333] hover:text-[#FF6A00] transition cursor-pointer"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+        </>
       )}
 
-      {/* Hamburger Menu Icon */}
-      <button
-        type="button"
-        onClick={() => setMenuOpen(true)}
-        aria-label="Open menu"
-        className="p-1 text-[#333333] hover:text-[#FF6A00] transition cursor-pointer"
-      >
-        <Menu className="h-5 w-5" />
-      </button>
-
-      {/* Slide-out Drawer */}
-      {menuOpen && (
+      {/* BookMyShow-Style White Right-Side Slide-Over Customer Drawer */}
+      {drawerOpen && (
         <div className="fixed inset-0 z-50 flex justify-end">
+          {/* Dimmed backdrop */}
           <div
-            className="fixed inset-0 bg-black/50 backdrop-blur-[1px]"
-            onClick={() => setMenuOpen(false)}
+            className="fixed inset-0 bg-black/55 transition-opacity"
+            onClick={() => setDrawerOpen(false)}
           />
-          <div className="relative z-10 flex h-full w-80 max-w-[85vw] flex-col bg-white shadow-2xl">
-            <div className="flex items-center justify-between bg-[#1F2533] px-5 py-4 text-white">
-              <div>
-                <p className="text-lg font-bold leading-tight">Hey! Welcome</p>
-                <p className="text-xs text-zinc-300 mt-0.5">Happigo · Vijayawada</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setMenuOpen(false)}
-                className="rounded p-1 text-zinc-300 hover:bg-white/10 hover:text-white cursor-pointer"
-                aria-label="Close menu"
-              >
-                <X className="h-5 w-5" />
-              </button>
+
+          {/* White Drawer Panel */}
+          <div className="relative z-10 flex h-full w-[360px] max-w-[92vw] flex-col bg-white shadow-2xl">
+            {/* Top Profile Header */}
+            <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-200 bg-white">
+              {user ? (
+                <>
+                  <div className="min-w-0 pr-3">
+                    <p className="text-[19px] font-bold text-[#222222] leading-tight truncate">
+                      {user.name}
+                    </p>
+                    <Link
+                      href="/account?tab=profile"
+                      onClick={() => setDrawerOpen(false)}
+                      className="mt-0.5 inline-flex items-center gap-0.5 text-[12px] text-zinc-500 hover:text-[#FF6A00] transition"
+                    >
+                      <span>Edit Profile</span>
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </Link>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setDrawerOpen(false)}
+                    aria-label="Close account drawer"
+                    className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-zinc-200 text-zinc-500 hover:ring-2 hover:ring-orange-200 transition cursor-pointer"
+                  >
+                    {user.imageUrl ? (
+                      <Image
+                        src={user.imageUrl}
+                        alt={user.name}
+                        fill
+                        sizes="40px"
+                        className="object-cover"
+                      />
+                    ) : (
+                      <User className="h-5 w-5" />
+                    )}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <div>
+                    <p className="text-[19px] font-bold text-[#222222] leading-tight">Hey!</p>
+                    <p className="text-xs text-zinc-500 mt-0.5">
+                      Unlock offers &amp; instant slot booking
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setDrawerOpen(false)}
+                    aria-label="Close menu"
+                    className="rounded-full p-1.5 text-zinc-500 hover:bg-zinc-100 cursor-pointer"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                </>
+              )}
             </div>
 
-            <div className="border-b border-zinc-200 px-5 py-3.5 flex items-center justify-between bg-orange-50/60">
-              <div className="flex items-center gap-2 text-xs font-medium text-zinc-700">
-                <span>Unlock instant slot holds &amp; offers</span>
+            {/* Guest Prompt Banner when not signed in */}
+            {!user && (
+              <div className="flex items-center justify-between gap-3 border-b border-zinc-200 bg-orange-50/70 px-5 py-3.5">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-orange-100 text-[#FF6A00]">
+                    <Gift className="h-4 w-4" />
+                  </div>
+                  <p className="text-xs font-medium text-zinc-700 leading-snug">
+                    Unlock ₹500 off &amp; instant WhatsApp passes
+                  </p>
+                </div>
+                <Link
+                  href="/login"
+                  onClick={() => setDrawerOpen(false)}
+                  className="shrink-0 rounded-[4px] border border-[#FF6A00] bg-white px-3 py-1.5 text-xs font-bold text-[#FF6A00] hover:bg-[#FF6A00] hover:text-white transition"
+                >
+                  Login / Register
+                </Link>
               </div>
-              <Link
-                href={isLoggedIn ? "/account" : "/login"}
-                onClick={() => setMenuOpen(false)}
-                className="rounded border border-[#FF6A00] px-3 py-1 text-xs font-bold text-[#FF6A00] hover:bg-[#FF6A00] hover:text-white transition whitespace-nowrap"
-              >
-                {isLoggedIn ? "Account" : "Login"}
-              </Link>
-            </div>
+            )}
 
-            <div className="flex-1 overflow-y-auto divide-y divide-zinc-100">
-              <div className="py-2">
-                <p className="px-5 py-2 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                  Explore Vijayawada
-                </p>
-                <Link
-                  href="/venues/vijayawada/private-theatres"
-                  onClick={() => setMenuOpen(false)}
-                  className="flex items-center gap-3 px-5 py-3 text-sm text-[#333333] hover:bg-zinc-50 hover:text-[#FF6A00]"
-                >
-                  <Film className="h-4 w-4 text-[#FF6A00]" />
-                  <span>4K Private Theatres</span>
-                </Link>
-                <Link
-                  href="/venues/vijayawada/party-halls"
-                  onClick={() => setMenuOpen(false)}
-                  className="flex items-center gap-3 px-5 py-3 text-sm text-[#333333] hover:bg-zinc-50 hover:text-[#FF6A00]"
-                >
-                  <Building2 className="h-4 w-4 text-[#FF6A00]" />
-                  <span>Party &amp; Banquet Halls</span>
-                </Link>
-                <Link
-                  href="/venues/vijayawada"
-                  onClick={() => setMenuOpen(false)}
-                  className="flex items-center gap-3 px-5 py-3 text-sm text-[#333333] hover:bg-zinc-50 hover:text-[#FF6A00]"
-                >
-                  <Moon className="h-4 w-4 text-[#FF6A00]" />
-                  <span>Open-Sky Rooftops</span>
-                </Link>
-                <Link
-                  href="/venues/vijayawada"
-                  onClick={() => setMenuOpen(false)}
-                  className="flex items-center gap-3 px-5 py-3 text-sm text-[#333333] hover:bg-zinc-50 hover:text-[#FF6A00]"
-                >
-                  <PartyPopper className="h-4 w-4 text-[#FF6A00]" />
-                  <span>Birthday Lounges</span>
-                </Link>
-                <Link
-                  href="/venues/vijayawada"
-                  onClick={() => setMenuOpen(false)}
-                  className="flex items-center gap-3 px-5 py-3 text-sm text-[#333333] hover:bg-zinc-50 hover:text-[#FF6A00]"
-                >
-                  <Heart className="h-4 w-4 text-[#FF6A00]" />
-                  <span>Couple &amp; Anniversary Suites</span>
-                </Link>
-              </div>
+            {/* Menu List (Exact BookMyShow clean rows with icon, title, subtitle, chevron) */}
+            <nav className="flex-1 overflow-y-auto divide-y divide-zinc-100">
+              {drawerItems.map((item) => {
+                const Icon = item.icon;
+                const locked = !user && item.href.startsWith("/account");
+                const targetHref = locked ? `/login?next=${encodeURIComponent(item.href)}` : item.href;
 
-              <div className="py-2">
-                <p className="px-5 py-2 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                  Partner &amp; Support
-                </p>
-                <Link
-                  href="/owner/onboarding"
-                  onClick={() => setMenuOpen(false)}
-                  className="flex items-center gap-3 px-5 py-3 text-sm font-semibold text-[#FF6A00] hover:bg-orange-50/50"
+                return (
+                  <Link
+                    key={item.label}
+                    href={targetHref}
+                    onClick={() => setDrawerOpen(false)}
+                    className={`flex items-center justify-between px-5 py-3.5 hover:bg-zinc-50 transition group ${
+                      locked ? "opacity-75" : ""
+                    }`}
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <Icon className="h-[18px] w-[18px] shrink-0 text-zinc-600 group-hover:text-[#FF6A00] transition" />
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[14px] font-normal text-[#333333] group-hover:text-[#111111]">
+                            {item.label}
+                          </span>
+                          {item.badge && (
+                            <span
+                              className={`rounded-[3px] px-1.5 py-0.5 text-[10px] font-bold leading-none ${
+                                item.badgeStyle || "bg-amber-400 text-[#222222]"
+                              }`}
+                            >
+                              {item.badge}
+                            </span>
+                          )}
+                        </div>
+                        {item.subtitle && (
+                          <p className="text-[11px] text-zinc-500 mt-0.5 truncate">
+                            {item.subtitle}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <ChevronRight className="h-4 w-4 shrink-0 text-zinc-400 group-hover:text-[#FF6A00] transition" />
+                  </Link>
+                );
+              })}
+            </nav>
+
+            {/* Bottom Fixed Sign Out Bar (Exact BookMyShow outlined full-width button in Happigo Orange) */}
+            {user && (
+              <div className="border-t border-zinc-200 bg-white p-4">
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  disabled={signingOut}
+                  className="w-full rounded-[6px] border border-[#FF6A00] bg-white py-2.5 text-[14px] font-medium text-[#FF6A00] hover:bg-[#FF6A00] hover:text-white transition cursor-pointer disabled:opacity-60"
                 >
-                  <LogIn className="h-4 w-4" />
-                  <span>List Your Space on Happigo</span>
-                </Link>
-                <a
-                  href="https://wa.me/918885640260?text=Hi%20Happigo!%20I%20need%20help%20booking%20a%20space"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-3 px-5 py-3 text-sm text-[#333333] hover:bg-zinc-50"
-                >
-                  <Phone className="h-4 w-4 text-emerald-600" />
-                  <span>24x7 WhatsApp (+91 88856 40260)</span>
-                </a>
+                  {signingOut ? "Signing out..." : "Sign out"}
+                </button>
               </div>
-            </div>
+            )}
           </div>
         </div>
       )}

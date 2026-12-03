@@ -1,0 +1,9 @@
+.env
+.env.*
+node_modules
+.next
+scratch
+scratch_*.js
+shader-button-src
+public/template
+src/app/ugcreate.css

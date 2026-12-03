@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { SearchForm } from "@/components/venues/search-form";
 import { HeroBannerCarousel } from "@/components/home/hero-banner-carousel";
+import { WishlistHeartButton } from "@/components/common/wishlist-heart";
 import {
   DEFAULT_HERO_SLIDES,
   type BannerSlide,
@@ -366,6 +367,20 @@ export default async function HomePage() {
                     </span>
                   )}
 
+                  {/* Top-right Save to Wishlist Heart */}
+                  <div className="absolute top-2.5 right-2.5 z-10">
+                    <WishlistHeartButton
+                      item={{
+                        id: space.id,
+                        name: space.name,
+                        subtitle: space.subtitle,
+                        price: space.price,
+                        image: space.image,
+                        href: space.href,
+                      }}
+                    />
+                  </div>
+
                   {/* BookMyShow Signature Black Bottom Rating & Bookings Bar */}
                   <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-black/90 px-3 py-1.5 text-[12px] text-white">
                     <span className="inline-flex items-center gap-1 font-medium">
@@ -536,6 +551,18 @@ export default async function HomePage() {
                     sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 240px"
                     className="object-cover transition-transform duration-300 group-hover:scale-105"
                   />
+                  <div className="absolute top-2.5 right-2.5 z-10">
+                    <WishlistHeartButton
+                      item={{
+                        id: space.id,
+                        name: space.name,
+                        subtitle: space.subtitle,
+                        price: space.price,
+                        image: space.image,
+                        href: space.href,
+                      }}
+                    />
+                  </div>
                   <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/95 via-black/60 to-transparent px-3 pt-6 pb-2">
                     <span className="rounded bg-[#FF6A00] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
                       PREMIERE

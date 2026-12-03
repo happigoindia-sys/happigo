@@ -47,3 +47,5 @@ scratch_*.js
 /public/template/
 /src/app/ugcreate.css
 
+
+.vercel

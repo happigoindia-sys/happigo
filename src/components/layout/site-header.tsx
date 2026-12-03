@@ -1,14 +1,47 @@
 import Link from "next/link";
 import Image from "next/image";
 import { getCurrentUser } from "@/lib/auth/session";
-import { HeaderSearchBar, HeaderRightActions } from "@/components/layout/header-controls";
+import { prisma } from "@/lib/db";
+import {
+  HeaderSearchBar,
+  HeaderRightActions,
+  type HeaderUserSummary,
+} from "@/components/layout/header-controls";
 
 export async function SiteHeader() {
   const user = await getCurrentUser();
 
+  let headerUser: HeaderUserSummary | null = null;
+  if (user) {
+    try {
+      const [dbUser, unreadCount] = await Promise.all([
+        prisma.user.findUnique({
+          where: { id: user.id },
+          select: { name: true, email: true, imageUrl: true },
+        }),
+        prisma.notification.count({
+          where: { userId: user.id, status: { not: "READ" } },
+        }),
+      ]);
+      headerUser = {
+        name: dbUser?.name || user.name,
+        email: dbUser?.email || user.email,
+        imageUrl: dbUser?.imageUrl ?? null,
+        unreadNotifications: unreadCount,
+      };
+    } catch {
+      headerUser = {
+        name: user.name,
+        email: user.email,
+        imageUrl: null,
+        unreadNotifications: 0,
+      };
+    }
+  }
+
   return (
     <header className="sticky top-0 z-40 w-full bg-white shadow-[0_1px_4px_rgba(0,0,0,0.06)]">
-      {/* Tier 1: Main White Top Bar (Logo + Wide Search + City Selector + Orange Sign in + Menu) */}
+      {/* Tier 1: Main White Top Bar (Logo + Wide Search + City Selector + User Drawer Trigger) */}
       <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-4 px-4 sm:px-6">
         <div className="flex flex-1 items-center gap-4 sm:gap-6 min-w-0">
           <Link href="/" className="shrink-0 flex items-center" aria-label="Happigo Home">
@@ -26,10 +59,10 @@ export async function SiteHeader() {
           <HeaderSearchBar />
         </div>
 
-        <HeaderRightActions isLoggedIn={Boolean(user)} />
+        <HeaderRightActions user={headerUser} />
       </div>
 
-      {/* Tier 2: Secondary Light Gray Sub-Navigation Bar (matching BookMyShow categories strip) */}
+      {/* Tier 2: Secondary Light Gray Sub-Navigation Bar */}
       <div className="border-t border-zinc-200/80 bg-[#F5F5F5]">
         <div className="mx-auto flex h-10 max-w-[1280px] items-center justify-between gap-4 px-4 sm:px-6 overflow-x-auto no-scrollbar">
           {/* Left Category Links */}
@@ -62,11 +95,11 @@ export async function SiteHeader() {
             <Link href="/venues/vijayawada?q=Corporate" className="hover:text-[#FF6A00] transition">
               Corporates
             </Link>
-            <Link href="/venues/vijayawada" className="hover:text-[#FF6A00] transition">
+            <Link href="/account?tab=offers" className="hover:text-[#FF6A00] transition">
               Offers
             </Link>
-            <Link href="/about" className="hover:text-[#FF6A00] transition">
-              About
+            <Link href="/account?tab=rewards" className="hover:text-[#FF6A00] transition">
+              Rewards
             </Link>
           </nav>
         </div>

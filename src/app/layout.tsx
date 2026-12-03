@@ -20,9 +20,12 @@ export const metadata: Metadata = {
   description:
     "Find It. Book It. Go. Discover and book celebration halls, birthday spaces, private theatres, and entertainment across Vijayawada.",
   icons: {
-    icon: "/brand/happigowebsitefavicon.png",
-    shortcut: "/brand/happigowebsitefavicon.png",
-    apple: "/brand/happigowebsitefavicon.png",
+    icon: [
+      { url: "/favicon.ico?v=2", sizes: "any" },
+      { url: "/favicon.png?v=2", type: "image/png", sizes: "64x64" },
+    ],
+    shortcut: "/favicon.ico?v=2",
+    apple: "/apple-touch-icon.png?v=2",
   },
   openGraph: {
     title: "Happigo",

@@ -6,7 +6,7 @@ import { AccountHub } from "./account-hub";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "My Account · Happigo",
+  title: "My Account",
 };
 
 export default async function AccountPage({

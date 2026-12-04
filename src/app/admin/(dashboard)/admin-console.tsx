@@ -28,6 +28,8 @@ import {
   Search,
   ShieldCheck,
   Ban,
+  Send,
+  Smartphone,
 } from "lucide-react";
 
 type AdminTab =
@@ -161,6 +163,8 @@ export function AdminConsole({
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [userSearch, setUserSearch] = useState("");
   const [venueSearch, setVenueSearch] = useState("");
+  const [testPhone, setTestPhone] = useState("");
+  const [testResult, setTestResult] = useState<{ ok: boolean; text: string } | null>(null);
 
   // Add Venue Form State
   const [showAddVenue, setShowAddVenue] = useState(false);
@@ -470,6 +474,80 @@ export function AdminConsole({
                 Approve paid partner banner requests or launch official Happigo hero slides in 1 click.
               </p>
             </button>
+          </div>
+
+          {/* Fast2SMS Official WhatsApp & SMS Live Test Card */}
+          <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-xs">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Smartphone className="h-4 w-4 text-[#FF6A00]" />
+                  <h3 className="text-sm font-bold text-[#222222]">
+                    WhatsApp &amp; SMS Delivery Tester (Fast2SMS)
+                  </h3>
+                  <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                    Templates #50012 &amp; #50013 Wired
+                  </span>
+                </div>
+                <p className="mt-1 text-xs text-zinc-500">
+                  Test live WhatsApp Booking Tickets (+91 88856 40260) or SMS OTPs to any 10-digit Indian mobile number.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="tel"
+                  value={testPhone}
+                  onChange={(e) => setTestPhone(e.target.value.replace(/[^\d+]/g, "").slice(0, 13))}
+                  placeholder="10-digit mobile (e.g. 9848012345)"
+                  className="h-9 w-56 rounded-lg border border-zinc-200 bg-zinc-50 px-3 text-xs text-[#222222] outline-none focus:border-[#FF6A00] focus:bg-white"
+                />
+                {(
+                  [
+                    { key: "WHATSAPP_BOOKING", label: "Test Customer WA" },
+                    { key: "WHATSAPP_PARTNER", label: "Test Partner WA" },
+                    { key: "SMS_OTP", label: "Test SMS OTP" },
+                  ] as const
+                ).map((btn) => (
+                  <button
+                    key={btn.key}
+                    type="button"
+                    disabled={busyId === `test-${btn.key}` || testPhone.replace(/\D/g, "").length < 10}
+                    onClick={async () => {
+                      setTestResult(null);
+                      const res = await callAdminApi(
+                        { action: "TEST_MESSAGING", channel: btn.key, phone: testPhone },
+                        `test-${btn.key}`
+                      );
+                      const r = res?.data?.result ?? res?.result;
+                      if (r?.ok) {
+                        const msg = `Sent! ${r.message || "Delivered"}${r.requestId ? ` (Ref: ${r.requestId})` : ""}`;
+                        setTestResult({ ok: true, text: msg });
+                        flash(msg);
+                      } else if (r) {
+                        setTestResult({ ok: false, text: r.error || "Fast2SMS rejected the test message." });
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#FF6A00] hover:bg-[#E65100] disabled:opacity-50 px-3 py-2 text-xs font-bold text-white transition cursor-pointer"
+                  >
+                    <Send className="h-3.5 w-3.5" />
+                    <span>{busyId === `test-${btn.key}` ? "Sending..." : btn.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {testResult && (
+              <div
+                className={`mt-3 rounded-lg border px-3.5 py-2 text-xs font-medium ${
+                  testResult.ok
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                    : "border-amber-200 bg-amber-50 text-amber-900"
+                }`}
+              >
+                {testResult.text}
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -1008,7 +1086,29 @@ export function AdminConsole({
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {b.customerPhone && (
+                      <button
+                        type="button"
+                        disabled={busyId === `wa-${b.id}`}
+                        onClick={async () => {
+                          const res = await callAdminApi(
+                            { action: "RESEND_BOOKING_WHATSAPP", bookingId: b.id },
+                            `wa-${b.id}`
+                          );
+                          const r = res?.data?.result ?? res?.result;
+                          if (r?.ok) {
+                            flash(`WhatsApp ticket sent to ${b.customerPhone}!`);
+                          } else {
+                            flash(`WhatsApp error: ${r?.error || "Could not send"}`);
+                          }
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 text-xs font-bold text-emerald-800 cursor-pointer"
+                      >
+                        <Send className="h-3 w-3" />
+                        <span>{busyId === `wa-${b.id}` ? "Sending..." : "WhatsApp Ticket"}</span>
+                      </button>
+                    )}
                     {b.status !== "CONFIRMED" && (
                       <button
                         type="button"

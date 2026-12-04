@@ -4,11 +4,13 @@ import { jsonError, jsonOk, readJson } from "@/lib/api";
 import { issueEmailOtp, consumeEmailOtp } from "@/lib/auth/otp";
 import { createSession } from "@/lib/auth/session";
 import { brandedHtml, sendEmail } from "@/lib/email/send";
+import { sendSmsOtp } from "@/lib/sms/send";
 import { rateLimit } from "@/lib/rate-limit";
 import { AppError, ErrorCode } from "@/lib/errors";
 
 const requestSchema = z.object({
   email: z.string().email(),
+  phone: z.string().trim().min(8).max(20).optional(),
   purpose: z.enum(["login", "signup", "verify_profile"]).default("login"),
 });
 
@@ -52,12 +54,21 @@ export async function POST(req: Request) {
         userId: existing?.id,
       });
 
+      // Also deliver OTP via Fast2SMS SMS if mobile number is known (best-effort, non-blocking)
+      const targetPhone = body.phone || existing?.phone;
+      let smsSent = false;
+      if (targetPhone && process.env.FAST2SMS_API_KEY) {
+        const smsRes = await sendSmsOtp(targetPhone, code).catch(() => ({ ok: false }));
+        smsSent = Boolean(smsRes.ok);
+      }
+
       const isNewUser = !existing;
       const needsName = !existing || !existing.name || existing.name === email.split("@")[0];
       const needsPhone = !existing || !existing.phone;
 
       return jsonOk({
         sent: true,
+        smsSent,
         isNewUser,
         needsName,
         needsPhone,

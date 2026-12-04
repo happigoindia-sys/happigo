@@ -4,6 +4,12 @@ import { requireRole } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { writeAudit } from "@/lib/audit";
 import { AppError, ErrorCode } from "@/lib/errors";
+import { notifyBookingEvent } from "@/lib/notifications/service";
+import {
+  sendWhatsAppBookingConfirmation,
+  sendWhatsAppPartnerBookingAlert,
+} from "@/lib/whatsapp/send";
+import { sendSmsOtp } from "@/lib/sms/send";
 import type {
   BookingStatus,
   PromotionPlacement,
@@ -94,6 +100,17 @@ const updateTicketSchema = z.object({
   reply: z.string().trim().max(1000).optional(),
 });
 
+const testMessagingSchema = z.object({
+  action: z.literal("TEST_MESSAGING"),
+  channel: z.enum(["WHATSAPP_BOOKING", "WHATSAPP_PARTNER", "SMS_OTP"]),
+  phone: z.string().trim().min(10).max(20),
+});
+
+const resendBookingWhatsAppSchema = z.object({
+  action: z.literal("RESEND_BOOKING_WHATSAPP"),
+  bookingId: z.string().min(1),
+});
+
 const actionUnion = z.discriminatedUnion("action", [
   createVenueSchema,
   toggleFeaturedSchema,
@@ -104,6 +121,8 @@ const actionUnion = z.discriminatedUnion("action", [
   updateUserStatusSchema,
   updateBookingStatusSchema,
   updateTicketSchema,
+  testMessagingSchema,
+  resendBookingWhatsAppSchema,
 ]);
 
 export async function POST(req: Request) {
@@ -359,7 +378,95 @@ export async function POST(req: Request) {
         entityId: booking.id,
         metadata: { status: body.status },
       });
+      if (body.status === "CONFIRMED") {
+        await notifyBookingEvent("confirmed", booking.id).catch(() => {});
+      } else if (body.status === "CANCELLED") {
+        await notifyBookingEvent("cancelled", booking.id).catch(() => {});
+      }
       return jsonOk({ booking });
+    }
+
+    if (body.action === "RESEND_BOOKING_WHATSAPP") {
+      const booking = await prisma.booking.findUnique({
+        where: { id: body.bookingId },
+        include: { venue: true },
+      });
+      if (!booking) throw new AppError(ErrorCode.NOT_FOUND, 404, "Booking not found.");
+      const dateStr = booking.startsAt.toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        timeZone: "Asia/Kolkata",
+      });
+      const timeSlot = `${booking.startsAt.toLocaleTimeString("en-IN", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true,
+        timeZone: "Asia/Kolkata",
+      })} - ${booking.endsAt.toLocaleTimeString("en-IN", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true,
+        timeZone: "Asia/Kolkata",
+      })}`;
+      const result = await sendWhatsAppBookingConfirmation({
+        customerPhone: booking.customerPhone,
+        customerName: booking.customerName,
+        venueName: booking.venue.name,
+        locality: booking.venue.locality,
+        dateStr,
+        timeSlot,
+        guestCount: booking.guestCount,
+        advanceAmount: Math.round(booking.advanceAmountPaise / 100),
+        balanceAmount: Math.round(booking.remainingAmountPaise / 100),
+        bookingNumber: booking.publicId,
+      });
+      return jsonOk({ result });
+    }
+
+    if (body.action === "TEST_MESSAGING") {
+      let result: any;
+      if (body.channel === "WHATSAPP_BOOKING") {
+        result = await sendWhatsAppBookingConfirmation({
+          customerPhone: body.phone,
+          customerName: "Pavan",
+          venueName: "Happigo 4K Private Theatre",
+          locality: "Benz Circle",
+          dateStr: "15 Dec 2026",
+          timeSlot: "6:00 PM - 9:00 PM",
+          guestCount: 12,
+          advanceAmount: 1500,
+          balanceAmount: 2499,
+          bookingNumber: "HG-TEST01",
+        });
+      } else if (body.channel === "WHATSAPP_PARTNER") {
+        result = await sendWhatsAppPartnerBookingAlert({
+          ownerPhone: body.phone,
+          ownerName: "Venue Partner",
+          venueName: "Happigo 4K Private Theatre",
+          customerName: "Pavan",
+          customerPhone: body.phone,
+          dateStr: "15 Dec 2026",
+          timeSlot: "6:00 PM - 9:00 PM",
+          guestCount: 12,
+          balanceAmount: 2499,
+          bookingNumber: "HG-TEST01",
+        });
+      } else {
+        const testCode = String(Math.floor(100000 + Math.random() * 900000));
+        result = await sendSmsOtp(body.phone, testCode);
+        result = { ...result, testCode };
+      }
+
+      await writeAudit({
+        actorId: admin.id,
+        action: "ADMIN_TEST_MESSAGING",
+        entityType: "Messaging",
+        entityId: body.channel,
+        metadata: { ok: result.ok, error: result.error ?? null },
+      });
+
+      return jsonOk({ result });
     }
 
     if (body.action === "UPDATE_TICKET_STATUS") {

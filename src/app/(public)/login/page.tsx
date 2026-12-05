@@ -1,12 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import type { ConfirmationResult } from "firebase/auth";
 import { Button, Input } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/toast";
 import { Lock, Mail, User, Phone, KeyRound, ArrowLeft, Smartphone } from "lucide-react";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-modal";
+import {
+  clearRecaptchaVerifier,
+  friendlyFirebasePhoneError,
+  isFirebasePhoneConfigured,
+  sendFirebasePhoneOtp,
+} from "@/lib/firebase/client";
 
 type LoginMode = "phone_otp" | "email_otp" | "password";
 
@@ -32,6 +39,14 @@ export default function CustomerLoginPage() {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  const confirmationRef = useRef<ConfirmationResult | null>(null);
+
+  useEffect(() => {
+    return () => {
+      clearRecaptchaVerifier();
+    };
+  }, []);
+
   useEffect(() => {
     if (cooldown <= 0) return;
     const t = setInterval(() => setCooldown((c) => (c <= 1 ? 0 : c - 1)), 1000);
@@ -44,18 +59,64 @@ export default function CustomerLoginPage() {
     setCode("");
     setDevCodeHint(null);
     setErrorMsg(null);
+    confirmationRef.current = null;
   };
 
   const requestOtp = async () => {
     const channel = mode === "phone_otp" ? "phone" : "email";
     setErrorMsg(null);
-    if (channel === "phone" && phone.replace(/\D/g, "").length < 10) {
-      const m = "Please enter a valid 10-digit mobile number.";
-      setErrorMsg(m);
-      toast(m);
+
+    if (channel === "phone") {
+      const cleanTen = phone.replace(/\D/g, "").slice(-10);
+      if (cleanTen.length < 10) {
+        const m = "Please enter a valid 10-digit mobile number.";
+        setErrorMsg(m);
+        toast(m);
+        return;
+      }
+
+      setLoading(true);
+      setDevCodeHint(null);
+      try {
+        // 1. Pre-check account status in Happigo DB
+        const checkRes = await fetch("/api/auth/firebase-phone?action=check", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ phone: cleanTen, purpose: "login" }),
+        });
+        const checkData = await checkRes.json();
+        if (!checkRes.ok) {
+          throw new Error(checkData.error?.message || "Could not check mobile number.");
+        }
+        const payload = checkData.data ?? checkData;
+        setNeedsName(Boolean(payload.isNewUser || payload.needsName));
+        setNeedsEmail(Boolean(payload.isNewUser || payload.needsEmail));
+        setNeedsPhone(false);
+
+        // 2. Send REAL SMS via Firebase Phone Auth (never a voice call)
+        if (!isFirebasePhoneConfigured()) {
+          throw new Error("Mobile SMS OTP is not configured yet. Please use Email OTP.");
+        }
+        const confirmation = await sendFirebasePhoneOtp(cleanTen, "firebase-recaptcha-container");
+        confirmationRef.current = confirmation;
+
+        setStep("verify");
+        setCooldown(30);
+        toast(`6-digit SMS OTP sent to +91 ${cleanTen}`);
+      } catch (err: any) {
+        const m = err?.code?.startsWith?.("auth/")
+          ? friendlyFirebasePhoneError(err)
+          : err?.message || "Could not send SMS OTP.";
+        setErrorMsg(m);
+        toast(m);
+      } finally {
+        setLoading(false);
+      }
       return;
     }
-    if (channel === "email" && !email.includes("@")) {
+
+    // Email OTP flow (Resend)
+    if (!email.includes("@")) {
       const m = "Please enter a valid email address.";
       setErrorMsg(m);
       toast(m);
@@ -68,11 +129,7 @@ export default function CustomerLoginPage() {
       const res = await fetch("/api/auth/otp?action=request", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(
-          channel === "phone"
-            ? { channel: "phone", phone: phone.replace(/\D/g, "").slice(-10), purpose: "login" }
-            : { channel: "email", email: email.trim(), purpose: "login" }
-        ),
+        body: JSON.stringify({ channel: "email", email: email.trim(), purpose: "login" }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -80,18 +137,14 @@ export default function CustomerLoginPage() {
       }
       const payload = data.data ?? data;
       setNeedsName(Boolean(payload.isNewUser || payload.needsName));
-      setNeedsPhone(channel === "email" && Boolean(payload.isNewUser || payload.needsPhone));
-      setNeedsEmail(channel === "phone" && Boolean(payload.isNewUser || payload.needsEmail));
+      setNeedsPhone(Boolean(payload.isNewUser || payload.needsPhone));
+      setNeedsEmail(false);
       if (payload.devCode) {
         setDevCodeHint(String(payload.devCode));
       }
       setStep("verify");
       setCooldown(30);
-      toast(
-        channel === "phone"
-          ? `6-digit SMS OTP sent to +91 ${phone.replace(/\D/g, "").slice(-10)}`
-          : `6-digit OTP sent to ${email.trim()}`
-      );
+      toast(`6-digit OTP sent to ${email.trim()}`);
     } catch (err: any) {
       const m = err.message || "Could not send OTP";
       setErrorMsg(m);
@@ -108,27 +161,52 @@ export default function CustomerLoginPage() {
 
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMsg(null);
     if (needsName && name.trim().length < 2) {
-      toast("Please enter your full name to continue.");
+      const m = "Please enter your full name to continue.";
+      setErrorMsg(m);
+      toast(m);
       return;
     }
-    const channel = mode === "phone_otp" ? "phone" : "email";
+
     setLoading(true);
     try {
+      if (mode === "phone_otp") {
+        if (!confirmationRef.current) {
+          throw new Error("SMS verification session expired. Please request a fresh OTP.");
+        }
+        const cred = await confirmationRef.current.confirm(code.trim());
+        const idToken = await cred.user.getIdToken();
+
+        const res = await fetch("/api/auth/firebase-phone?action=verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            idToken,
+            purpose: "login",
+            name: name.trim(),
+            email: email.trim(),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error?.message || data.message || "Could not verify mobile login.");
+        }
+        const payload = data.data ?? data;
+        toast(`Welcome, ${payload.name || "to Happigo"}!`);
+        router.push("/account");
+        router.refresh();
+        return;
+      }
+
+      // Email OTP verify
       const res = await fetch("/api/auth/otp?action=verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          channel,
-          ...(channel === "phone"
-            ? {
-                phone: phone.replace(/\D/g, "").slice(-10),
-                ...(email.trim() ? { email: email.trim() } : {}),
-              }
-            : {
-                email: email.trim(),
-                ...(phone.trim() ? { phone: phone.trim() } : {}),
-              }),
+          channel: "email",
+          email: email.trim(),
+          ...(phone.trim() ? { phone: phone.trim() } : {}),
           code: code.trim(),
           purpose: "login",
           ...(name.trim() ? { name: name.trim() } : {}),
@@ -143,7 +221,11 @@ export default function CustomerLoginPage() {
       router.push("/account");
       router.refresh();
     } catch (err: any) {
-      toast(err.message || "Verification failed");
+      const m = err?.code?.startsWith?.("auth/")
+        ? friendlyFirebasePhoneError(err)
+        : err?.message || "Verification failed";
+      setErrorMsg(m);
+      toast(m);
     } finally {
       setLoading(false);
     }
@@ -151,6 +233,7 @@ export default function CustomerLoginPage() {
 
   const handlePasswordLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMsg(null);
     setLoading(true);
     try {
       const res = await fetch("/api/auth/login", {
@@ -167,7 +250,9 @@ export default function CustomerLoginPage() {
       router.push("/account");
       router.refresh();
     } catch (err: any) {
-      toast(err.message || "Login failed");
+      const m = err.message || "Login failed";
+      setErrorMsg(m);
+      toast(m);
     } finally {
       setLoading(false);
     }
@@ -184,7 +269,7 @@ export default function CustomerLoginPage() {
             Get Started with Happigo
           </h1>
           <p className="mt-1 text-xs text-zinc-500">
-            Verify with your Mobile Number or Email — your choice
+            Verify with your Mobile Number (SMS) or Email — your choice
           </p>
         </div>
 
@@ -279,7 +364,7 @@ export default function CustomerLoginPage() {
                     />
                   </div>
                   <p className="mt-1.5 text-[11px] text-zinc-400">
-                    We&apos;ll send a 6-digit SMS OTP to verify your mobile number.
+                    We&apos;ll send a 6-digit SMS code to your mobile number.
                   </p>
                 </div>
               ) : (
@@ -311,7 +396,7 @@ export default function CustomerLoginPage() {
                 {loading
                   ? "Sending 6-digit OTP..."
                   : isPhoneMode
-                    ? "Continue with Mobile OTP"
+                    ? "Send Mobile SMS OTP"
                     : "Continue with Email OTP"}
               </Button>
             </form>
@@ -331,7 +416,10 @@ export default function CustomerLoginPage() {
                 </span>
                 <button
                   type="button"
-                  onClick={() => setStep("input")}
+                  onClick={() => {
+                    setStep("input");
+                    setErrorMsg(null);
+                  }}
                   className="inline-flex items-center gap-1 font-bold text-[#FF6A00] hover:underline shrink-0 ml-2 cursor-pointer"
                 >
                   <ArrowLeft className="h-3 w-3" /> Change
@@ -502,6 +590,9 @@ export default function CustomerLoginPage() {
             Create an account
           </Link>
         </div>
+
+        {/* Invisible Firebase reCAPTCHA mount point */}
+        <div id="firebase-recaptcha-container" />
       </div>
     </div>
   );

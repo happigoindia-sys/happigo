@@ -1,12 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import type { ConfirmationResult } from "firebase/auth";
 import { Button, Input } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/toast";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-modal";
 import { Mail, Lock, User, Phone, KeyRound, ArrowLeft, Smartphone } from "lucide-react";
+import {
+  clearRecaptchaVerifier,
+  friendlyFirebasePhoneError,
+  isFirebasePhoneConfigured,
+  sendFirebasePhoneOtp,
+} from "@/lib/firebase/client";
 
 type VerifyChannel = "phone" | "email";
 
@@ -25,6 +32,14 @@ export default function RegisterPage() {
   const [cooldown, setCooldown] = useState(0);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const confirmationRef = useRef<ConfirmationResult | null>(null);
+
+  useEffect(() => {
+    return () => {
+      clearRecaptchaVerifier();
+    };
+  }, []);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -52,8 +67,8 @@ export default function RegisterPage() {
       toast(m);
       return;
     }
-    if (password.length < 10) {
-      const m = "Password must be at least 10 characters (include upper, lower & number).";
+    if (password.length < 10 || !/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password)) {
+      const m = "Password must be at least 10 characters with uppercase, lowercase, and a number.";
       setErrorMsg(m);
       toast(m);
       return;
@@ -63,14 +78,36 @@ export default function RegisterPage() {
     setDevCodeHint(null);
     try {
       const cleanTen = phone.replace(/\D/g, "").slice(-10);
+
+      if (channel === "phone") {
+        // 1. Pre-check duplicate mobile in Happigo DB
+        const checkRes = await fetch("/api/auth/firebase-phone?action=check", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ phone: cleanTen, purpose: "signup" }),
+        });
+        const checkData = await checkRes.json();
+        if (!checkRes.ok) {
+          throw new Error(checkData.error?.message || "Could not verify mobile number.");
+        }
+
+        // 2. Send REAL SMS via Firebase Phone Auth
+        if (!isFirebasePhoneConfigured()) {
+          throw new Error("Mobile SMS OTP is not configured yet. Please switch to Email OTP.");
+        }
+        const confirmation = await sendFirebasePhoneOtp(cleanTen, "firebase-recaptcha-container");
+        confirmationRef.current = confirmation;
+        setStep("otp");
+        setCooldown(30);
+        toast(`6-digit SMS OTP sent to +91 ${cleanTen}`);
+        return;
+      }
+
+      // Email OTP signup
       const res = await fetch("/api/auth/otp?action=request", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(
-          channel === "phone"
-            ? { channel: "phone", phone: cleanTen, purpose: "signup" }
-            : { channel: "email", email: email.trim(), purpose: "signup" }
-        ),
+        body: JSON.stringify({ channel: "email", email: email.trim(), purpose: "signup" }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -80,13 +117,11 @@ export default function RegisterPage() {
       if (payload.devCode) setDevCodeHint(String(payload.devCode));
       setStep("otp");
       setCooldown(30);
-      toast(
-        channel === "phone"
-          ? `6-digit SMS OTP sent to +91 ${cleanTen}`
-          : `6-digit OTP sent to ${email.trim()}`
-      );
+      toast(`6-digit OTP sent to ${email.trim()}`);
     } catch (err: any) {
-      const m = err.message || "Failed to send OTP.";
+      const m = err?.code?.startsWith?.("auth/")
+        ? friendlyFirebasePhoneError(err)
+        : err?.message || "Failed to send OTP.";
       setErrorMsg(m);
       toast(m);
     } finally {
@@ -101,14 +136,44 @@ export default function RegisterPage() {
 
   const handleCompleteRegister = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMsg(null);
     setLoading(true);
     try {
+      if (channel === "phone") {
+        if (!confirmationRef.current) {
+          throw new Error("SMS verification session expired. Please request a fresh OTP.");
+        }
+        const cred = await confirmationRef.current.confirm(otpCode.trim());
+        const idToken = await cred.user.getIdToken();
+
+        const res = await fetch("/api/auth/firebase-phone?action=verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            idToken,
+            purpose: "signup",
+            name: name.trim(),
+            email: email.trim(),
+            password,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error?.message || data.message || "Could not complete signup.");
+        }
+        toast(`Welcome to Happigo, ${name.trim()}!`);
+        router.push("/account");
+        router.refresh();
+        return;
+      }
+
+      // Email OTP complete registration
       const cleanTen = phone.replace(/\D/g, "").slice(-10);
       const res = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          channel,
+          channel: "email",
           name: name.trim(),
           email: email.trim(),
           phone: cleanTen || phone.trim(),
@@ -124,7 +189,11 @@ export default function RegisterPage() {
       router.push("/account");
       router.refresh();
     } catch (err: any) {
-      toast(err.message || "Failed to create account.");
+      const m = err?.code?.startsWith?.("auth/")
+        ? friendlyFirebasePhoneError(err)
+        : err?.message || "Failed to create account.";
+      setErrorMsg(m);
+      toast(m);
     } finally {
       setLoading(false);
     }
@@ -140,7 +209,7 @@ export default function RegisterPage() {
             Create your Happigo account
           </h1>
           <p className="mt-1 text-xs text-zinc-500">
-            Choose Mobile OTP or Email OTP verification to get started
+            Choose Mobile SMS OTP or Email OTP verification to get started
           </p>
         </div>
 
@@ -165,6 +234,7 @@ export default function RegisterPage() {
                 setStep("details");
                 setOtpCode("");
                 setErrorMsg(null);
+                confirmationRef.current = null;
               }}
               className={`rounded-md py-2 transition cursor-pointer ${
                 channel === "phone"
@@ -181,6 +251,7 @@ export default function RegisterPage() {
                 setStep("details");
                 setOtpCode("");
                 setErrorMsg(null);
+                confirmationRef.current = null;
               }}
               className={`rounded-md py-2 transition cursor-pointer ${
                 channel === "email"
@@ -234,7 +305,7 @@ export default function RegisterPage() {
                 <div>
                   <label className="flex items-center gap-1.5 text-xs font-bold text-zinc-700">
                     <Smartphone className="h-3.5 w-3.5 text-[#FF6A00]" />
-                    Mobile Number (OTP &amp; WhatsApp pass)
+                    Mobile Number (SMS OTP &amp; WhatsApp pass)
                   </label>
                   <div className="mt-1.5 flex items-center rounded-xl border border-zinc-200 bg-white focus-within:border-[#FF6A00] focus-within:ring-2 focus-within:ring-orange-100 overflow-hidden">
                     <span className="px-3 py-2.5 text-xs font-bold text-zinc-600 bg-zinc-50 border-r border-zinc-200 select-none">
@@ -346,7 +417,10 @@ export default function RegisterPage() {
               </span>
               <button
                 type="button"
-                onClick={() => setStep("details")}
+                onClick={() => {
+                  setStep("details");
+                  setErrorMsg(null);
+                }}
                 className="inline-flex items-center gap-1 font-bold text-[#FF6A00] hover:underline shrink-0 ml-2 cursor-pointer"
               >
                 <ArrowLeft className="h-3 w-3" /> Edit
@@ -403,6 +477,9 @@ export default function RegisterPage() {
             Sign in
           </Link>
         </div>
+
+        {/* Invisible Firebase reCAPTCHA mount point */}
+        <div id="firebase-recaptcha-container" />
       </div>
     </div>
   );

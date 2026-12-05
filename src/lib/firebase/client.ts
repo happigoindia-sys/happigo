@@ -67,12 +67,16 @@ export async function sendFirebasePhoneOtp(
   const auth = getFirebaseAuth();
   clearRecaptchaVerifier();
 
-  const container = document.getElementById(containerId);
-  if (container) {
-    container.innerHTML = "";
+  const host = document.getElementById(containerId);
+  if (!host) {
+    throw new Error("Verification widget container missing. Please refresh the page.");
   }
+  // Always mount on a brand-new DOM element so reCAPTCHA never throws "already been rendered"
+  host.innerHTML = "";
+  const freshSlot = document.createElement("div");
+  host.appendChild(freshSlot);
 
-  const verifier = new RecaptchaVerifier(auth, containerId, {
+  const verifier = new RecaptchaVerifier(auth, freshSlot, {
     size: "invisible",
     callback: () => {},
     "expired-callback": () => {
@@ -86,6 +90,7 @@ export async function sendFirebasePhoneOtp(
     return await signInWithPhoneNumber(auth, formatted, verifier);
   } catch (err) {
     clearRecaptchaVerifier();
+    host.innerHTML = "";
     throw err;
   }
 }
@@ -103,6 +108,9 @@ export function friendlyFirebasePhoneError(err: any): string {
   }
   if (code === "auth/too-many-requests") {
     return "Too many SMS requests from this device. Please wait a bit or use Email OTP.";
+  }
+  if (code === "auth/operation-not-allowed") {
+    return "India (+91) SMS is not enabled on Firebase yet. Please switch to Email OTP or enable India in Firebase SMS Region Policy.";
   }
   if (code === "auth/quota-exceeded" || code === "auth/billing-not-enabled") {
     return "Daily free SMS quota reached. Please switch to Email OTP or Google Sign-In.";

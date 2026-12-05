@@ -31,6 +31,8 @@ const schema = z.object({
   FAST2SMS_WA_OTP_TEMPLATE_ID: z.string().optional(),
   FAST2SMS_DLT_SENDER_ID: z.string().optional(),
   FAST2SMS_DLT_OTP_MESSAGE_ID: z.string().optional(),
+  TWO_FACTOR_API_KEY: z.string().optional(),
+  TWO_FACTOR_OTP_TEMPLATE: z.string().optional(),
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
   RAZORPAY_KEY_ID: z.string().optional(),

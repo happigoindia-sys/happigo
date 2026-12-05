@@ -1,41 +1,71 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button, Input } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/toast";
-import { Lock, Mail, User, Phone, KeyRound, ArrowLeft } from "lucide-react";
+import { Lock, Mail, User, Phone, KeyRound, ArrowLeft, Smartphone } from "lucide-react";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-modal";
+
+type LoginMode = "phone_otp" | "email_otp" | "password";
 
 export default function CustomerLoginPage() {
   const router = useRouter();
   const toast = useToast();
 
-  const [mode, setMode] = useState<"otp" | "password">("otp");
-  const [step, setStep] = useState<"email" | "verify">("email");
+  const [mode, setMode] = useState<LoginMode>("phone_otp");
+  const [step, setStep] = useState<"input" | "verify">("input");
 
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
   const [needsName, setNeedsName] = useState(false);
   const [needsPhone, setNeedsPhone] = useState(false);
+  const [needsEmail, setNeedsEmail] = useState(false);
   const [devCodeHint, setDevCodeHint] = useState<string | null>(null);
+  const [cooldown, setCooldown] = useState(0);
 
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(true);
   const [loading, setLoading] = useState(false);
 
-  const handleRequestOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const t = setInterval(() => setCooldown((c) => (c <= 1 ? 0 : c - 1)), 1000);
+    return () => clearInterval(t);
+  }, [cooldown]);
+
+  const switchMode = (next: LoginMode) => {
+    setMode(next);
+    setStep("input");
+    setCode("");
+    setDevCodeHint(null);
+  };
+
+  const requestOtp = async () => {
+    const channel = mode === "phone_otp" ? "phone" : "email";
+    if (channel === "phone" && phone.replace(/\D/g, "").length < 10) {
+      toast("Please enter a valid 10-digit mobile number.");
+      return;
+    }
+    if (channel === "email" && !email.includes("@")) {
+      toast("Please enter a valid email address.");
+      return;
+    }
+
     setLoading(true);
     setDevCodeHint(null);
     try {
       const res = await fetch("/api/auth/otp?action=request", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, purpose: "login" }),
+        body: JSON.stringify(
+          channel === "phone"
+            ? { channel: "phone", phone: phone.replace(/\D/g, "").slice(-10), purpose: "login" }
+            : { channel: "email", email: email.trim(), purpose: "login" }
+        ),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -43,17 +73,28 @@ export default function CustomerLoginPage() {
       }
       const payload = data.data ?? data;
       setNeedsName(Boolean(payload.isNewUser || payload.needsName));
-      setNeedsPhone(Boolean(payload.isNewUser || payload.needsPhone));
+      setNeedsPhone(channel === "email" && Boolean(payload.isNewUser || payload.needsPhone));
+      setNeedsEmail(channel === "phone" && Boolean(payload.isNewUser || payload.needsEmail));
       if (payload.devCode) {
         setDevCodeHint(String(payload.devCode));
       }
       setStep("verify");
-      toast(`6-digit OTP sent to ${email}`);
+      setCooldown(30);
+      toast(
+        channel === "phone"
+          ? `6-digit SMS OTP sent to +91 ${phone.replace(/\D/g, "").slice(-10)}`
+          : `6-digit OTP sent to ${email.trim()}`
+      );
     } catch (err: any) {
       toast(err.message || "Could not send OTP");
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleRequestOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await requestOtp();
   };
 
   const handleVerifyOtp = async (e: React.FormEvent) => {
@@ -62,17 +103,26 @@ export default function CustomerLoginPage() {
       toast("Please enter your full name to continue.");
       return;
     }
+    const channel = mode === "phone_otp" ? "phone" : "email";
     setLoading(true);
     try {
       const res = await fetch("/api/auth/otp?action=verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          email,
+          channel,
+          ...(channel === "phone"
+            ? {
+                phone: phone.replace(/\D/g, "").slice(-10),
+                ...(email.trim() ? { email: email.trim() } : {}),
+              }
+            : {
+                email: email.trim(),
+                ...(phone.trim() ? { phone: phone.trim() } : {}),
+              }),
           code: code.trim(),
           purpose: "login",
           ...(name.trim() ? { name: name.trim() } : {}),
-          ...(phone.trim() ? { phone: phone.trim() } : {}),
         }),
       });
       const data = await res.json();
@@ -114,6 +164,9 @@ export default function CustomerLoginPage() {
     }
   };
 
+  const isPhoneMode = mode === "phone_otp";
+  const cleanTenDigit = phone.replace(/\D/g, "").slice(-10);
+
   return (
     <div className="mx-auto max-w-md px-4 py-12 sm:py-16">
       <div className="rounded-2xl border border-zinc-200 bg-white p-7 sm:p-9 shadow-sm">
@@ -122,7 +175,7 @@ export default function CustomerLoginPage() {
             Get Started with Happigo
           </h1>
           <p className="mt-1 text-xs text-zinc-500">
-            Book private 4K theatres, rooftops &amp; celebration spaces in Vijayawada
+            Verify with your Mobile Number or Email — your choice
           </p>
         </div>
 
@@ -138,25 +191,37 @@ export default function CustomerLoginPage() {
             </span>
           </div>
 
-          {/* Mode Toggle */}
-          <div className="grid grid-cols-2 rounded-lg bg-zinc-100 p-1 text-xs font-semibold mb-5">
+          {/* 3-Way Choice: Mobile OTP | Email OTP | Password */}
+          <div className="grid grid-cols-3 rounded-lg bg-zinc-100 p-1 text-xs font-semibold mb-5">
             <button
               type="button"
-              onClick={() => {
-                setMode("otp");
-                setStep("email");
-              }}
+              onClick={() => switchMode("phone_otp")}
               className={`rounded-md py-2 transition cursor-pointer ${
-                mode === "otp" ? "bg-white text-[#FF6A00] shadow-xs" : "text-zinc-600 hover:text-zinc-900"
+                mode === "phone_otp"
+                  ? "bg-white text-[#FF6A00] shadow-xs"
+                  : "text-zinc-600 hover:text-zinc-900"
+              }`}
+            >
+              Mobile OTP
+            </button>
+            <button
+              type="button"
+              onClick={() => switchMode("email_otp")}
+              className={`rounded-md py-2 transition cursor-pointer ${
+                mode === "email_otp"
+                  ? "bg-white text-[#FF6A00] shadow-xs"
+                  : "text-zinc-600 hover:text-zinc-900"
               }`}
             >
               Email OTP
             </button>
             <button
               type="button"
-              onClick={() => setMode("password")}
+              onClick={() => switchMode("password")}
               className={`rounded-md py-2 transition cursor-pointer ${
-                mode === "password" ? "bg-white text-[#FF6A00] shadow-xs" : "text-zinc-600 hover:text-zinc-900"
+                mode === "password"
+                  ? "bg-white text-[#FF6A00] shadow-xs"
+                  : "text-zinc-600 hover:text-zinc-900"
               }`}
             >
               Password
@@ -164,42 +229,85 @@ export default function CustomerLoginPage() {
           </div>
         </div>
 
-        {mode === "otp" ? (
-          step === "email" ? (
+        {mode === "phone_otp" || mode === "email_otp" ? (
+          step === "input" ? (
             <form onSubmit={handleRequestOtp} className="space-y-4">
-              <div>
-                <label className="flex items-center gap-1.5 text-xs font-bold text-zinc-700">
-                  <Mail className="h-3.5 w-3.5 text-zinc-400" />
-                  Email Address
-                </label>
-                <Input
-                  type="email"
-                  placeholder="you@example.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="mt-1.5"
-                  required
-                  autoComplete="email"
-                />
-              </div>
+              {isPhoneMode ? (
+                <div>
+                  <label className="flex items-center gap-1.5 text-xs font-bold text-zinc-700">
+                    <Smartphone className="h-3.5 w-3.5 text-zinc-400" />
+                    Mobile Number
+                  </label>
+                  <div className="mt-1.5 flex items-center rounded-xl border border-zinc-200 bg-white focus-within:border-[#FF6A00] focus-within:ring-2 focus-within:ring-orange-100 overflow-hidden">
+                    <span className="px-3 py-2.5 text-xs font-bold text-zinc-600 bg-zinc-50 border-r border-zinc-200 select-none">
+                      +91
+                    </span>
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      maxLength={10}
+                      placeholder="98765 43210"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                      className="w-full px-3 py-2.5 text-sm text-[#222222] outline-none bg-transparent"
+                      required
+                      autoComplete="tel-national"
+                    />
+                  </div>
+                  <p className="mt-1.5 text-[11px] text-zinc-400">
+                    We&apos;ll send a 6-digit SMS OTP to verify your mobile number.
+                  </p>
+                </div>
+              ) : (
+                <div>
+                  <label className="flex items-center gap-1.5 text-xs font-bold text-zinc-700">
+                    <Mail className="h-3.5 w-3.5 text-zinc-400" />
+                    Email Address
+                  </label>
+                  <Input
+                    type="email"
+                    placeholder="you@example.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="mt-1.5"
+                    required
+                    autoComplete="email"
+                  />
+                  <p className="mt-1.5 text-[11px] text-zinc-400">
+                    We&apos;ll send a 6-digit verification code to your inbox.
+                  </p>
+                </div>
+              )}
 
               <Button
                 type="submit"
                 disabled={loading}
                 className="w-full bg-[#FF6A00] hover:bg-[#E65100] text-white font-bold py-3"
               >
-                {loading ? "Sending 6-digit OTP..." : "Continue with Email OTP"}
+                {loading
+                  ? "Sending 6-digit OTP..."
+                  : isPhoneMode
+                    ? "Continue with Mobile OTP"
+                    : "Continue with Email OTP"}
               </Button>
             </form>
           ) : (
             <form onSubmit={handleVerifyOtp} className="space-y-4">
               <div className="flex items-center justify-between rounded-lg bg-orange-50/70 border border-orange-200/80 px-3 py-2 text-xs">
                 <span className="text-zinc-700 truncate">
-                  OTP sent to <strong>{email}</strong>
+                  {isPhoneMode ? (
+                    <>
+                      SMS OTP sent to <strong>+91 {cleanTenDigit}</strong>
+                    </>
+                  ) : (
+                    <>
+                      OTP sent to <strong>{email}</strong>
+                    </>
+                  )}
                 </span>
                 <button
                   type="button"
-                  onClick={() => setStep("email")}
+                  onClick={() => setStep("input")}
                   className="inline-flex items-center gap-1 font-bold text-[#FF6A00] hover:underline shrink-0 ml-2 cursor-pointer"
                 >
                   <ArrowLeft className="h-3 w-3" /> Change
@@ -213,10 +321,20 @@ export default function CustomerLoginPage() {
               )}
 
               <div>
-                <label className="flex items-center gap-1.5 text-xs font-bold text-zinc-700">
-                  <KeyRound className="h-3.5 w-3.5 text-[#FF6A00]" />
-                  Enter 6-Digit Verification OTP
-                </label>
+                <div className="flex items-center justify-between">
+                  <label className="flex items-center gap-1.5 text-xs font-bold text-zinc-700">
+                    <KeyRound className="h-3.5 w-3.5 text-[#FF6A00]" />
+                    Enter 6-Digit {isPhoneMode ? "SMS" : "Email"} OTP
+                  </label>
+                  <button
+                    type="button"
+                    disabled={loading || cooldown > 0}
+                    onClick={requestOtp}
+                    className="text-[11px] font-bold text-[#FF6A00] hover:underline disabled:text-zinc-400 cursor-pointer"
+                  >
+                    {cooldown > 0 ? `Resend in ${cooldown}s` : "Resend OTP"}
+                  </button>
+                </div>
                 <Input
                   type="text"
                   inputMode="numeric"
@@ -226,6 +344,7 @@ export default function CustomerLoginPage() {
                   onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
                   className="mt-1.5 text-center tracking-[0.35em] font-bold text-base"
                   required
+                  autoComplete="one-time-code"
                 />
               </div>
 
@@ -258,7 +377,22 @@ export default function CustomerLoginPage() {
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     className="mt-1.5"
-                    required
+                  />
+                </div>
+              )}
+
+              {needsEmail && (
+                <div>
+                  <label className="flex items-center gap-1.5 text-xs font-bold text-zinc-700">
+                    <Mail className="h-3.5 w-3.5 text-zinc-400" />
+                    Email Address <span className="font-normal text-zinc-400">(optional, for receipts)</span>
+                  </label>
+                  <Input
+                    type="email"
+                    placeholder="you@example.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="mt-1.5"
                   />
                 </div>
               )}
@@ -298,10 +432,7 @@ export default function CustomerLoginPage() {
                 </label>
                 <button
                   type="button"
-                  onClick={() => {
-                    setMode("otp");
-                    setStep("email");
-                  }}
+                  onClick={() => switchMode("phone_otp")}
                   className="text-xs text-[#FF6A00] hover:underline cursor-pointer"
                 >
                   Sign in via OTP

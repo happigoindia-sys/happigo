@@ -30,6 +30,7 @@ export default function CustomerLoginPage() {
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(true);
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -42,16 +43,22 @@ export default function CustomerLoginPage() {
     setStep("input");
     setCode("");
     setDevCodeHint(null);
+    setErrorMsg(null);
   };
 
   const requestOtp = async () => {
     const channel = mode === "phone_otp" ? "phone" : "email";
+    setErrorMsg(null);
     if (channel === "phone" && phone.replace(/\D/g, "").length < 10) {
-      toast("Please enter a valid 10-digit mobile number.");
+      const m = "Please enter a valid 10-digit mobile number.";
+      setErrorMsg(m);
+      toast(m);
       return;
     }
     if (channel === "email" && !email.includes("@")) {
-      toast("Please enter a valid email address.");
+      const m = "Please enter a valid email address.";
+      setErrorMsg(m);
+      toast(m);
       return;
     }
 
@@ -86,7 +93,9 @@ export default function CustomerLoginPage() {
           : `6-digit OTP sent to ${email.trim()}`
       );
     } catch (err: any) {
-      toast(err.message || "Could not send OTP");
+      const m = err.message || "Could not send OTP";
+      setErrorMsg(m);
+      toast(m);
     } finally {
       setLoading(false);
     }
@@ -227,6 +236,21 @@ export default function CustomerLoginPage() {
               Password
             </button>
           </div>
+
+          {errorMsg && (
+            <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900 space-y-2">
+              <p className="font-medium">{errorMsg}</p>
+              {mode === "phone_otp" && (
+                <button
+                  type="button"
+                  onClick={() => switchMode("email_otp")}
+                  className="font-bold text-[#FF6A00] hover:underline cursor-pointer"
+                >
+                  Switch to Email OTP instead &rarr;
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         {mode === "phone_otp" || mode === "email_otp" ? (

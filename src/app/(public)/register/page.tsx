@@ -24,6 +24,7 @@ export default function RegisterPage() {
   const [devCodeHint, setDevCodeHint] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -32,20 +33,29 @@ export default function RegisterPage() {
   }, [cooldown]);
 
   const sendSignupOtp = async () => {
+    setErrorMsg(null);
     if (name.trim().length < 2) {
-      toast("Please enter your full name.");
+      const m = "Please enter your full name.";
+      setErrorMsg(m);
+      toast(m);
       return;
     }
     if (channel === "phone" && phone.replace(/\D/g, "").length < 10) {
-      toast("Please enter a valid 10-digit Indian mobile number.");
+      const m = "Please enter a valid 10-digit Indian mobile number.";
+      setErrorMsg(m);
+      toast(m);
       return;
     }
     if (channel === "email" && !email.includes("@")) {
-      toast("Please enter a valid email address.");
+      const m = "Please enter a valid email address.";
+      setErrorMsg(m);
+      toast(m);
       return;
     }
     if (password.length < 10) {
-      toast("Password must be at least 10 characters (include upper, lower & number).");
+      const m = "Password must be at least 10 characters (include upper, lower & number).";
+      setErrorMsg(m);
+      toast(m);
       return;
     }
 
@@ -76,7 +86,9 @@ export default function RegisterPage() {
           : `6-digit OTP sent to ${email.trim()}`
       );
     } catch (err: any) {
-      toast(err.message || "Failed to send OTP.");
+      const m = err.message || "Failed to send OTP.";
+      setErrorMsg(m);
+      toast(m);
     } finally {
       setLoading(false);
     }
@@ -152,6 +164,7 @@ export default function RegisterPage() {
                 setChannel("phone");
                 setStep("details");
                 setOtpCode("");
+                setErrorMsg(null);
               }}
               className={`rounded-md py-2 transition cursor-pointer ${
                 channel === "phone"
@@ -167,6 +180,7 @@ export default function RegisterPage() {
                 setChannel("email");
                 setStep("details");
                 setOtpCode("");
+                setErrorMsg(null);
               }}
               className={`rounded-md py-2 transition cursor-pointer ${
                 channel === "email"
@@ -177,6 +191,25 @@ export default function RegisterPage() {
               Email OTP
             </button>
           </div>
+
+          {errorMsg && (
+            <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900 space-y-2">
+              <p className="font-medium">{errorMsg}</p>
+              {channel === "phone" && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setChannel("email");
+                    setStep("details");
+                    setErrorMsg(null);
+                  }}
+                  className="font-bold text-[#FF6A00] hover:underline cursor-pointer"
+                >
+                  Switch to Email OTP instead &rarr;
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         {step === "details" ? (

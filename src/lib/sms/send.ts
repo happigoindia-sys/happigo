@@ -1,19 +1,22 @@
 import { logError, logInfo } from "@/lib/logger";
-import { normalizeIndianMobile } from "@/lib/whatsapp/send";
+import { normalizeIndianMobile, sendFast2SmsWhatsAppTemplate } from "@/lib/whatsapp/send";
 
 export interface Fast2SmsOtpResult {
   ok: boolean;
-  provider: "fast2sms_sms";
+  provider: "fast2sms_sms" | "fast2sms_whatsapp";
   requestId?: string;
   message?: string;
   error?: string;
+  statusCode?: number;
   raw?: unknown;
 }
 
 /**
- * Send a 6-digit SMS OTP via Fast2SMS bulkV2 API.
- * Uses DLT route automatically if FAST2SMS_DLT_SENDER_ID + FAST2SMS_DLT_OTP_MESSAGE_ID are set,
- * otherwise uses Fast2SMS's built-in OTP route (`route: "otp"`).
+ * Send a 6-digit Mobile OTP via Fast2SMS.
+ * Priority:
+ *  1. DLT SMS (`FAST2SMS_DLT_SENDER_ID` + `FAST2SMS_DLT_OTP_MESSAGE_ID`)
+ *  2. WhatsApp OTP Template (`FAST2SMS_WA_OTP_TEMPLATE_ID`) if configured
+ *  3. Fast2SMS OTP SMS Route (`route: "otp"` on `/dev/bulkV2`) — requires website verification in Fast2SMS OTP Message menu
  */
 export async function sendSmsOtp(phone: string, otpCode: string): Promise<Fast2SmsOtpResult> {
   const apiKey = process.env.FAST2SMS_API_KEY;
@@ -31,12 +34,30 @@ export async function sendSmsOtp(phone: string, otpCode: string): Promise<Fast2S
     return {
       ok: false,
       provider: "fast2sms_sms",
-      error: `Invalid Indian mobile number: ${phone}`,
+      error: "Please enter a valid 10-digit Indian mobile number.",
     };
   }
 
   const dltSenderId = process.env.FAST2SMS_DLT_SENDER_ID;
   const dltMessageId = process.env.FAST2SMS_DLT_OTP_MESSAGE_ID;
+  const waOtpTemplateId = process.env.FAST2SMS_WA_OTP_TEMPLATE_ID;
+
+  // Option 2: WhatsApp OTP template if configured and DLT isn't set
+  if (!dltSenderId && !dltMessageId && waOtpTemplateId) {
+    const waRes = await sendFast2SmsWhatsAppTemplate({
+      to: tenDigit,
+      messageId: waOtpTemplateId,
+      variables: [otpCode],
+    });
+    return {
+      ok: waRes.ok,
+      provider: "fast2sms_whatsapp",
+      requestId: waRes.requestId,
+      message: waRes.message,
+      error: waRes.error,
+      raw: waRes.raw,
+    };
+  }
 
   const payload =
     dltSenderId && dltMessageId
@@ -73,11 +94,15 @@ export async function sendSmsOtp(phone: string, otpCode: string): Promise<Fast2S
         (typeof data.message === "string" && data.message) ||
         (Array.isArray(data.message) && data.message.join(", ")) ||
         `Fast2SMS SMS returned HTTP ${res.status}`;
-      logError("fast2sms_sms_otp_failed", new Error(errMsg), { status: res.status });
+      logError("fast2sms_sms_otp_failed", new Error(errMsg), {
+        status: res.status,
+        statusCode: data.status_code,
+      });
       return {
         ok: false,
         provider: "fast2sms_sms",
         error: errMsg,
+        statusCode: typeof data.status_code === "number" ? data.status_code : res.status,
         raw: data,
       };
     }

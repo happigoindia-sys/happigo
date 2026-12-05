@@ -28,6 +28,7 @@ const schema = z.object({
   FAST2SMS_WA_PHONE_NUMBER_ID: z.string().optional(),
   FAST2SMS_WA_BOOKING_TEMPLATE_ID: z.string().optional(),
   FAST2SMS_WA_PARTNER_TEMPLATE_ID: z.string().optional(),
+  FAST2SMS_WA_OTP_TEMPLATE_ID: z.string().optional(),
   FAST2SMS_DLT_SENDER_ID: z.string().optional(),
   FAST2SMS_DLT_OTP_MESSAGE_ID: z.string().optional(),
   GOOGLE_CLIENT_ID: z.string().optional(),

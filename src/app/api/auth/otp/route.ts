@@ -79,7 +79,7 @@ export async function POST(req: Request) {
         const smsRes = await sendSmsOtp(tenDigit, code);
 
         if (!smsRes.ok) {
-          // In local dev without Fast2SMS configured, still expose devCode; in prod surface the real error cleanly
+          // In local dev without Fast2SMS configured, still expose devCode; in prod surface a clean actionable message
           if (process.env.NODE_ENV !== "production" && !process.env.FAST2SMS_API_KEY) {
             return jsonOk({
               sent: true,
@@ -91,11 +91,11 @@ export async function POST(req: Request) {
               devCode: code,
             });
           }
-          throw new AppError(
-            ErrorCode.INVALID_REQUEST,
-            502,
-            smsRes.error || "Could not send SMS OTP right now. Please try Email OTP or try again shortly."
-          );
+          const customerFriendlyMsg =
+            smsRes.statusCode === 996
+              ? "Mobile SMS OTP is awaiting Fast2SMS website verification. Please use Email OTP or Google Sign-In for instant access."
+              : smsRes.error || "Could not send SMS OTP right now. Please try Email OTP instead.";
+          throw new AppError(ErrorCode.INVALID_REQUEST, 502, customerFriendlyMsg);
         }
 
         const isNewUser = !existing;

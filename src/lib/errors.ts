@@ -42,7 +42,7 @@ export class AppError extends Error {
   readonly details?: unknown;
 
   constructor(code: ErrorCode, status = 400, details?: unknown) {
-    super(customerMessages[code]);
+    super(typeof details === "string" && details.trim().length > 0 ? details : customerMessages[code]);
     this.code = code;
     this.status = status;
     this.details = details;
